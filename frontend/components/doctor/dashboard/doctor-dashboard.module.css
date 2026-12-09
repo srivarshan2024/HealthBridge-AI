@@ -1,0 +1,762 @@
+.doctorDashboard {
+  --doctor-teal: #146c69;
+  --doctor-teal-dark: #116764;
+}
+
+.doctorAvatar {
+  background: #e8eef3;
+  border-color: #dce5eb;
+  color: #486b7e;
+}
+
+.doctorDashboard .searchBox {
+  width: min(250px, 24vw);
+}
+
+.welcome {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 0 23px;
+}
+
+.dateLabel {
+  margin: 0 0 8px;
+  color: #53666d;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.25px;
+}
+
+.welcome h2 {
+  margin: 0;
+  color: var(--ink, #132d3a);
+  font-size: clamp(24px, 2.8vw, 31px);
+  font-weight: 600;
+  letter-spacing: -1.15px;
+  line-height: 1.2;
+}
+
+.welcome h2 span {
+  color: var(--doctor-teal);
+}
+
+.welcome > div > p:last-child {
+  margin: 8px 0 0;
+  color: var(--muted, #71818a);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.workspaceBadge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border: 1px solid #e1ebe6;
+  border-radius: 4px;
+  background: #fbfcfb;
+  color: #68827d;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.workspaceBadge > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #67a48a;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.dashboardColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+  align-items: start;
+  gap: 15px;
+}
+
+.mainColumn,
+.sideColumn {
+  display: grid;
+  min-width: 0;
+  gap: 15px;
+}
+
+.doctorPanel {
+  min-width: 0;
+}
+
+.doctorPanel > .cardHeading {
+  margin-bottom: 14px;
+}
+
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.filterButton {
+  display: inline-flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #53666d;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 500;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.filterButton:hover {
+  background: #f7faf8;
+  color: var(--doctor-teal-dark);
+}
+
+.filterActive {
+  border-color: #dcebe5;
+  background: #eff6f2;
+  color: #286f65;
+  font-weight: 600;
+}
+
+.filterButton > span {
+  display: grid;
+  min-width: 17px;
+  height: 17px;
+  place-items: center;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 75%);
+  color: inherit;
+  font-size: 8px;
+}
+
+.scheduleList {
+  display: grid;
+}
+
+.scheduleRow {
+  display: grid;
+  grid-template-columns: 83px minmax(125px, 1.1fr) minmax(110px, 0.9fr) 86px 63px;
+  align-items: center;
+  gap: 9px;
+  min-height: 67px;
+  padding: 9px 3px;
+  border-top: 1px solid #edf1ef;
+}
+
+.scheduleTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #50696f;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scheduleTime svg {
+  width: 14px;
+  height: 14px;
+  color: #70918a;
+}
+
+.schedulePatient {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.schedulePatient strong {
+  overflow: hidden;
+  color: #354e57;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedulePatient > span {
+  overflow: hidden;
+  color: #5f7077;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appointmentType {
+  color: #53666d;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.appointmentStatus,
+.patientStatus {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  font-size: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.appointmentStatus > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.completed {
+  background: #edf5ef;
+  color: #3f6b52;
+}
+
+.upcoming {
+  background: #edf4f6;
+  color: #3f6b78;
+}
+
+.noAppointment {
+  background: #f2f4f3;
+  color: #53666d;
+}
+
+.viewAction,
+.viewPatient {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: #4a8177;
+  font-size: 9px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.viewAction:hover,
+.viewPatient:hover {
+  color: var(--doctor-teal-dark);
+  text-decoration: underline;
+}
+
+.viewAction svg {
+  width: 13px;
+  height: 13px;
+}
+
+.sectionFootnote {
+  margin: 9px 0 0;
+  color: #5f7077;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.patientTable {
+  display: grid;
+}
+
+.patientTableHead,
+.patientRow {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.4fr) minmax(88px, 0.75fr) minmax(130px, 1fr) 85px;
+  align-items: center;
+  gap: 10px;
+}
+
+.patientTableHead {
+  padding: 0 3px 9px;
+  border-bottom: 1px solid #edf1ef;
+  color: #5f7077;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.patientRow {
+  min-height: 61px;
+  padding: 8px 3px;
+  border-bottom: 1px solid #f0f3f1;
+}
+
+.patientRow:last-child {
+  border-bottom: 0;
+}
+
+.patientIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.patientInitials {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e1ebe6;
+  border-radius: 50%;
+  background: #f0f6f3;
+  color: #3f6b60;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.patientIdentity > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.patientIdentity strong {
+  overflow: hidden;
+  color: #354e57;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patientIdentity small,
+.patientVisit,
+.appointmentTime {
+  color: #53666d;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.patientIdentity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patientVisit {
+  display: grid;
+  gap: 4px;
+  color: #65777d;
+  font-size: 9px;
+}
+
+.patientVisit small,
+.patientAppointment > small {
+  color: #53666d;
+  font-size: 8px;
+}
+
+.patientAppointment {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.patientStatus {
+  padding: 3px 5px;
+  font-size: 8px;
+}
+
+.appointmentTime {
+  font-size: 8px;
+}
+
+.viewPatient {
+  justify-content: flex-end;
+}
+
+.viewPatient svg {
+  width: 13px;
+  height: 13px;
+}
+
+.emptyState {
+  display: flex;
+  min-height: 84px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #7b8b8e;
+  font-size: 10px;
+  text-align: center;
+}
+
+.emptyState button {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--doctor-teal-dark);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.emptyState button:hover {
+  text-decoration: underline;
+}
+
+.workflowNotice {
+  margin: -4px 0 12px;
+  color: #5f7077;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.workflowList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workflowItem {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  border-top: 1px solid #eff3f1;
+}
+
+.workflowIcon,
+.activityIcon {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e5eeea;
+  border-radius: 7px;
+  background: #f6f9f7;
+  color: #56877c;
+}
+
+.workflowIcon svg,
+.activityIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.workflowText {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.workflowText strong {
+  overflow: hidden;
+  color: #425960;
+  font-size: 9px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflowText small {
+  overflow: hidden;
+  color: #53666d;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflowText > span {
+  color: #53666d;
+  font-size: 7px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.workflowAction {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 4px;
+  color: #6b8a83;
+}
+
+.workflowAction:hover {
+  background: #eff6f2;
+  color: var(--doctor-teal-dark);
+}
+
+.workflowAction svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sampleLabel {
+  color: #53666d;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.activityList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activityItem {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 0 10px;
+}
+
+.activityIcon {
+  z-index: 1;
+}
+
+.activityCopy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.activityCopy strong {
+  overflow: hidden;
+  color: #435960;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.activityCopy small,
+.activityCopy time {
+  color: #5f7077;
+  font-size: 8px;
+  line-height: 1.45;
+}
+
+.activityRail {
+  position: absolute;
+  top: 37px;
+  bottom: -7px;
+  left: 15px;
+  width: 1px;
+  background: #e5ece8;
+}
+
+.activityRail > span {
+  display: none;
+}
+
+.dashboardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 17px 2px 3px;
+  color: #8c9a9c;
+  font-size: 9px;
+}
+
+.dashboardFooter > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashboardFooter svg {
+  width: 14px;
+  height: 14px;
+  color: #63877f;
+}
+
+.dashboardFooter a {
+  color: #3d6c62;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dashboardFooter a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1200px) {
+  .dashboardColumns {
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+  }
+
+  .scheduleRow {
+    grid-template-columns: 74px minmax(105px, 1fr) minmax(95px, 0.8fr) 78px 52px;
+    gap: 7px;
+  }
+
+  .patientTableHead,
+  .patientRow {
+    grid-template-columns: minmax(145px, 1.25fr) minmax(78px, 0.75fr) minmax(110px, 1fr) 75px;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 980px) {
+  .dashboardColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sideColumn {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboardFooter {
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+    padding-block: 22px 18px;
+  }
+
+  .welcome h2 {
+    font-size: clamp(22px, 6vw, 28px);
+  }
+
+  .workspaceBadge {
+    align-self: flex-start;
+  }
+
+  .sideColumn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scheduleRow {
+    grid-template-columns: 73px minmax(0, 1fr) auto;
+    gap: 7px 9px;
+    padding-block: 11px;
+  }
+
+  .scheduleTime {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .schedulePatient {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .appointmentType {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 8px;
+  }
+
+  .appointmentStatus {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .viewAction {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .patientTableHead {
+    display: none;
+  }
+
+  .patientRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+    padding-block: 11px;
+  }
+
+  .patientIdentity {
+    grid-column: 1;
+  }
+
+  .patientVisit {
+    grid-column: 1;
+    margin-left: 40px;
+  }
+
+  .patientAppointment {
+    grid-column: 1;
+    margin-left: 40px;
+  }
+
+  .viewPatient {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    font-size: 8px;
+  }
+
+  .viewPatient svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .scheduleRow {
+    grid-template-columns: 63px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .scheduleTime {
+    font-size: 9px;
+  }
+
+  .appointmentStatus {
+    font-size: 7px;
+  }
+
+  .patientIdentity small {
+    font-size: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doctorDashboard *,
+  .doctorDashboard *::before,
+  .doctorDashboard *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
