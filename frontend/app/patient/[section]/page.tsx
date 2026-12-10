@@ -4,31 +4,51 @@ import {
   WorkspacePlaceholder,
   type WorkspaceSection,
 } from "@/components/dashboard/workspace-placeholder";
+import {
+  PatientAccessHistoryPage,
+  PatientAccessRequestsPage,
+  PatientConsentsPage,
+} from "@/components/patient/patient-access-pages";
+import { PatientAppointmentsPage } from "@/components/patient/patient-appointments-page";
+import { PatientPrescriptionsPage } from "@/components/patient/patient-prescriptions-page";
+import { PatientRecordsPage } from "@/components/patient/patient-records-page";
+import { PatientWellnessPage } from "@/components/patient/patient-wellness-page";
 
 const sections: Record<string, WorkspaceSection> = {
   records: {
     title: "Health records",
-    description:
-      "A place to organize and review your health information in one view.",
+    description: "Browse fictional medical history and report previews.",
     icon: "records",
   },
   appointments: {
     title: "Appointments",
-    description:
-      "A place to keep upcoming care visits and appointment details together.",
+    description: "Book and review fictional appointments in this browser demo.",
     icon: "appointments",
   },
   prescriptions: {
     title: "Prescriptions",
-    description:
-      "A place to keep track of prescription details and their current status.",
+    description: "Review fictional prescription details and a demo QR-style graphic.",
     icon: "prescriptions",
   },
   wellness: {
     title: "Wellness",
-    description:
-      "A place for regular check-ins and everyday wellbeing reflections.",
+    description: "Review demo check-in history and try a scripted chat.",
     icon: "wellness",
+  },
+  "access-requests": {
+    title: "Doctor access requests",
+    description: "Review fictional provider requests and choose a demo response.",
+    icon: "profile",
+  },
+  consents: {
+    title: "Consent management",
+    description: "Manage fictional consent durations and revoke demo grants.",
+    icon: "shield",
+  },
+  "access-history": {
+    title: "Medical record access history",
+    description: "Review seeded sample record-access events and current demo grant status.",
+    icon: "activity",
   },
   profile: {
     title: "Profile",
@@ -72,6 +92,25 @@ export default async function PatientSectionPage({
   const page = sections[section];
 
   if (!page) notFound();
+
+  switch (section) {
+    case "records":
+      return <PatientRecordsPage />;
+    case "appointments":
+      return <PatientAppointmentsPage />;
+    case "prescriptions":
+      return <PatientPrescriptionsPage />;
+    case "wellness":
+      return <PatientWellnessPage />;
+    case "access-requests":
+      return <PatientAccessRequestsPage />;
+    case "consents":
+      return <PatientConsentsPage />;
+    case "access-history":
+      return <PatientAccessHistoryPage />;
+    default:
+      break;
+  }
 
   return (
     <WorkspacePlaceholder

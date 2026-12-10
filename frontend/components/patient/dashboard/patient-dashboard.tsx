@@ -1,101 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { DashboardSidebar } from "../../dashboard/dashboard-sidebar";
+import { DashboardIcon, type DashboardIconName } from "./dashboard-icon";
 import {
-  DashboardSidebar,
-  type DashboardNavigationGroup,
-} from "../../dashboard/dashboard-sidebar";
+  patientHealthRecords,
+  patientPrescriptions,
+} from "../patient-demo-data";
 import {
-  DashboardIcon,
-  type DashboardIconName,
-} from "./dashboard-icon";
+  DEMO_TODAY,
+  usePatientDemo,
+} from "../patient-demo-context";
+import { patientNavigationGroups } from "../patient-navigation";
+import { PatientWellnessForm } from "../patient-wellness-form";
+import featureStyles from "../patient-features.module.css";
 import styles from "./patient-dashboard.module.css";
-
-type HealthRecord = {
-  id: string;
-  type: string;
-  date: string;
-  provider: string;
-  category: string;
-};
-
-type Prescription = {
-  id: string;
-  name: string;
-  date: string;
-  status: "Active" | "Review due";
-};
-
-type Mood = "Great" | "Okay" | "Low";
-type SleepQuality = "Restful" | "Fair" | "Poor";
-
-const navigationGroups: DashboardNavigationGroup[] = [
-  {
-    label: "Workspace",
-    links: [
-      { label: "Overview", href: "/patient/dashboard", icon: "overview" },
-      { label: "Health records", href: "/patient/records", icon: "records" },
-      {
-        label: "Appointments",
-        href: "/patient/appointments",
-        icon: "appointments",
-      },
-      {
-        label: "Prescriptions",
-        href: "/patient/prescriptions",
-        icon: "prescriptions",
-      },
-      { label: "Wellness", href: "/patient/wellness", icon: "wellness" },
-    ],
-  },
-  {
-    label: "Account",
-    links: [
-      { label: "Profile", href: "/patient/profile", icon: "profile" },
-      { label: "Settings", href: "/patient/settings", icon: "settings" },
-    ],
-  },
-];
-
-const healthRecords: HealthRecord[] = [
-  {
-    id: "record-1",
-    type: "Wellness visit summary",
-    date: "Dec 02, 2026",
-    provider: "Dr. Maya Chen",
-    category: "Visit",
-  },
-  {
-    id: "record-2",
-    type: "Routine blood panel",
-    date: "Nov 24, 2026",
-    provider: "Sample Diagnostics",
-    category: "Lab",
-  },
-  {
-    id: "record-3",
-    type: "Immunization record",
-    date: "Oct 18, 2026",
-    provider: "Care provider (sample)",
-    category: "Health",
-  },
-];
-
-const prescriptions: Prescription[] = [
-  {
-    id: "prescription-1",
-    name: "Medication sample A",
-    date: "Dec 02, 2026",
-    status: "Active",
-  },
-  {
-    id: "prescription-2",
-    name: "Medication sample B",
-    date: "Nov 12, 2026",
-    status: "Review due",
-  },
-];
 
 const recentActivity = [
   {
@@ -167,20 +87,45 @@ function CardHeading({
   );
 }
 
+function getAppointmentDateParts(dateValue: string) {
+  const date = new Date(`${dateValue}T12:00:00`);
+  return {
+    month: new Intl.DateTimeFormat("en", { month: "short" })
+      .format(date)
+      .toUpperCase(),
+    day: new Intl.DateTimeFormat("en", { day: "2-digit" }).format(date),
+    weekday: new Intl.DateTimeFormat("en", { weekday: "short" })
+      .format(date)
+      .toUpperCase(),
+    full: new Intl.DateTimeFormat("en", {
+      month: "short",
+      day: "numeric",
+    }).format(date),
+  };
+}
+
 export function PatientDashboard() {
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [recordSearch, setRecordSearch] = useState("");
-  const [mood, setMood] = useState<Mood>("Okay");
-  const [energy, setEnergy] = useState(3);
-  const [sleepQuality, setSleepQuality] = useState<SleepQuality>("Fair");
-  const [checkInSaved, setCheckInSaved] = useState(false);
+  const { state, isReady, storageNotice } = usePatientDemo();
+  const today = DEMO_TODAY;
+  const upcomingAppointments = state.appointments
+    .filter((appointment) => appointment.date >= today)
+    .sort((left, right) =>
+      `${left.date} ${left.time}`.localeCompare(`${right.date} ${right.time}`),
+    );
+  const nextAppointment = upcomingAppointments[0];
+  const pendingAccessRequests = state.accessRequests.filter(
+    (request) => request.status === "pending",
+  ).length;
+  const checkInSaved = state.checkIns.some((checkIn) => checkIn.date === today);
 
   const filteredRecords = useMemo(() => {
     const query = recordSearch.trim().toLowerCase();
-    if (!query) return healthRecords;
+    if (!query) return patientHealthRecords;
 
-    return healthRecords.filter((record) =>
+    return patientHealthRecords.filter((record) =>
       [
         record.type,
         record.date,
@@ -189,11 +134,6 @@ export function PatientDashboard() {
       ].some((value) => value.toLowerCase().includes(query)),
     );
   }, [recordSearch]);
-
-  function saveCheckIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCheckInSaved(true);
-  }
 
   return (
     <div className={styles.dashboard}>
@@ -209,7 +149,7 @@ export function PatientDashboard() {
       <DashboardSidebar
         activeHref="/patient/dashboard"
         brandHref="/patient/dashboard"
-        groups={navigationGroups}
+        groups={patientNavigationGroups}
         isOpen={mobileNavigationOpen}
         onNavigate={() => setMobileNavigationOpen(false)}
         sidebarId="patient-sidebar"
@@ -263,15 +203,29 @@ export function PatientDashboard() {
               </button>
               {notificationsOpen ? (
                 <div className={styles.notificationPopover} role="status">
-                  <strong>You’re all caught up</strong>
+                  <strong>
+                    {pendingAccessRequests > 0
+                      ? `${pendingAccessRequests} doctor access request${pendingAccessRequests === 1 ? "" : "s"} to review`
+                      : "You’re all caught up"}
+                  </strong>
                   <span>
-                    Your next sample appointment is Tue, Dec 15 at 10:30 AM.
+                    {pendingAccessRequests > 0
+                      ? "Review the fictional request and choose whether to approve it."
+                      : nextAppointment
+                        ? `Your next sample appointment is ${getAppointmentDateParts(nextAppointment.date).full} at ${nextAppointment.time}.`
+                        : "You have no upcoming sample appointments."}
                   </span>
                   <Link
-                    href="/patient/appointments"
+                    href={
+                      pendingAccessRequests > 0
+                        ? "/patient/access-requests"
+                        : "/patient/appointments"
+                    }
                     onClick={() => setNotificationsOpen(false)}
                   >
-                    View appointments
+                    {pendingAccessRequests > 0
+                      ? "Review access requests"
+                      : "View appointments"}
                   </Link>
                 </div>
               ) : null}
@@ -301,6 +255,16 @@ export function PatientDashboard() {
               </span>
             </span>
           </div>
+          {!isReady ? (
+            <p className={featureStyles.storageNotice} role="status">
+              Loading this browser’s fictional demo state…
+            </p>
+          ) : null}
+          {isReady && storageNotice ? (
+            <p className={featureStyles.storageNotice} role="status">
+              {storageNotice}
+            </p>
+          ) : null}
 
           <section aria-labelledby="welcome-title" className={styles.welcome}>
             <div>
@@ -329,10 +293,14 @@ export function PatientDashboard() {
             />
             <StatCard
               accent="blue"
-              detail="Next: Tue, Dec 15"
+              detail={
+                nextAppointment
+                  ? `Next: ${getAppointmentDateParts(nextAppointment.date).full}`
+                  : "No upcoming demo visit"
+              }
               icon="appointments"
               label="Appointments"
-              value="1 upcoming"
+              value={`${upcomingAppointments.length} upcoming`}
             />
             <StatCard
               accent="green"
@@ -370,35 +338,48 @@ export function PatientDashboard() {
                   headingId="appointment-title"
                   title="Upcoming appointment"
                 />
-                <div className={styles.appointmentCard}>
-                  <div className={styles.appointmentDate}>
-                    <span>DEC</span>
-                    <strong>15</strong>
-                    <span>TUE</span>
-                  </div>
-                  <div className={styles.appointmentDetails}>
-                    <span className={styles.statusPill}>
-                      <span />
-                      Upcoming
-                    </span>
-                    <h2>Dr. Maya Chen</h2>
-                    <p>Primary care · Sample provider</p>
-                    <div className={styles.appointmentMeta}>
+                {nextAppointment ? (
+                  <div className={styles.appointmentCard}>
+                    <div className={styles.appointmentDate}>
                       <span>
-                        <DashboardIcon name="clock" />
-                        10:30 AM
+                        {getAppointmentDateParts(nextAppointment.date).month}
                       </span>
-                      <span>In-person · Sample appointment</span>
+                      <strong>
+                        {getAppointmentDateParts(nextAppointment.date).day}
+                      </strong>
+                      <span>
+                        {getAppointmentDateParts(nextAppointment.date).weekday}
+                      </span>
                     </div>
+                    <div className={styles.appointmentDetails}>
+                      <span className={styles.statusPill}>
+                        <span />
+                        Upcoming · Demo
+                      </span>
+                      <h2>{nextAppointment.doctor}</h2>
+                      <p>{nextAppointment.specialty}</p>
+                      <div className={styles.appointmentMeta}>
+                        <span>
+                          <DashboardIcon name="clock" />
+                          {nextAppointment.time}
+                        </span>
+                        <span>{nextAppointment.location}</span>
+                      </div>
+                    </div>
+                    <Link
+                      aria-label="View sample appointment details"
+                      className={styles.roundAction}
+                      href="/patient/appointments"
+                    >
+                      <DashboardIcon name="arrow" />
+                    </Link>
                   </div>
-                  <Link
-                    aria-label="View sample appointment details"
-                    className={styles.roundAction}
-                    href="/patient/appointments"
-                  >
-                    <DashboardIcon name="arrow" />
-                  </Link>
-                </div>
+                ) : (
+                  <div className={styles.noResults}>
+                    <span>No upcoming sample appointments.</span>
+                    <Link href="/patient/appointments">Book a demo visit</Link>
+                  </div>
+                )}
               </section>
 
               <section
@@ -479,88 +460,7 @@ export function PatientDashboard() {
                 <p className={styles.panelDescription}>
                   How are you feeling today? Your answers stay in this demo.
                 </p>
-                <form className={styles.checkInForm} onSubmit={saveCheckIn}>
-                  <fieldset className={styles.choiceGroup}>
-                    <legend>Mood</legend>
-                    <div className={styles.moodChoices}>
-                      {(["Great", "Okay", "Low"] as const).map((option) => (
-                        <button
-                          aria-pressed={mood === option}
-                          className={styles.moodChoice}
-                          key={option}
-                          onClick={() => {
-                            setMood(option);
-                            setCheckInSaved(false);
-                          }}
-                          type="button"
-                        >
-                          {option}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <div className={styles.rangeHeading}>
-                    <label htmlFor="energy-level">Energy level</label>
-                    <output htmlFor="energy-level">{energy} of 5</output>
-                  </div>
-                  <input
-                    className={styles.energyRange}
-                    id="energy-level"
-                    max="5"
-                    min="1"
-                    onChange={(event) => {
-                      setEnergy(Number(event.target.value));
-                      setCheckInSaved(false);
-                    }}
-                    type="range"
-                    value={energy}
-                  />
-                  <div aria-hidden="true" className={styles.rangeLabels}>
-                    <span>Low</span>
-                    <span>High</span>
-                  </div>
-
-                  <fieldset className={styles.choiceGroup}>
-                    <legend>Sleep quality</legend>
-                    <div className={styles.sleepChoices}>
-                      {(["Restful", "Fair", "Poor"] as const).map((option) => (
-                        <button
-                          aria-pressed={sleepQuality === option}
-                          className={`${styles.sleepChoice} ${sleepQuality === option ? styles.sleepSelected : ""}`}
-                          key={option}
-                          onClick={() => {
-                            setSleepQuality(option);
-                            setCheckInSaved(false);
-                          }}
-                          type="button"
-                        >
-                          {option}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <button className={styles.submitCheckIn} type="submit">
-                    {checkInSaved ? (
-                      <>
-                        <DashboardIcon name="check" />
-                        Check-in saved
-                      </>
-                    ) : (
-                      <>
-                        Save check-in
-                        <DashboardIcon name="arrow" />
-                      </>
-                    )}
-                  </button>
-                  {checkInSaved ? (
-                    <p className={styles.confirmation} role="status">
-                      <DashboardIcon name="check" />
-                      Thanks for checking in. Your sample response is saved.
-                    </p>
-                  ) : null}
-                </form>
+                <PatientWellnessForm />
               </section>
 
               <section
@@ -582,7 +482,7 @@ export function PatientDashboard() {
                   title="Recent prescriptions"
                 />
                 <div className={styles.prescriptionList}>
-                  {prescriptions.map((prescription) => (
+                  {patientPrescriptions.map((prescription) => (
                     <div className={styles.prescriptionRow} key={prescription.id}>
                       <span className={styles.prescriptionIcon}>
                         <DashboardIcon name="prescriptions" />

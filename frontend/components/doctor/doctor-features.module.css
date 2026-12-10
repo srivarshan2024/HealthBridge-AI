@@ -1,0 +1,592 @@
+.doctorDashboard {
+  --doctor-teal: #146c69;
+  --doctor-teal-dark: #105b58;
+  --doctor-navy: #183541;
+  --doctor-muted: #5b6d74;
+  --doctor-border: #e2eae7;
+  --doctor-soft: #f7faf8;
+}
+
+.doctorAvatar {
+  background: #e8eef3;
+  border-color: #dce5eb;
+  color: #486b7e;
+}
+
+.featurePage {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.pageIntro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.pageIntro h2 {
+  margin: 0;
+  color: var(--doctor-navy);
+  font-size: clamp(22px, 2.4vw, 29px);
+  font-weight: 650;
+  letter-spacing: -0.7px;
+  line-height: 1.25;
+}
+
+.pageIntro p:last-child {
+  max-width: 720px;
+  margin: 7px 0 0;
+  color: var(--doctor-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #38796f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.demoBadge,
+.statusBadge {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 27px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid #dce9e3;
+  border-radius: 4px;
+  background: #f4f8f5;
+  color: #38695d;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--doctor-border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(22 53 65 / 4%);
+}
+
+.panel h3 {
+  margin: 0;
+  color: var(--doctor-navy);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.panelDescription {
+  margin: 7px 0 0;
+  color: var(--doctor-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid #e6ece9;
+  border-radius: 6px;
+  background: var(--doctor-soft);
+  color: #495f64;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.notice svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #4a8177;
+}
+
+.panelGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #354f57;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 10px;
+  border: 1px solid #cad8d3;
+  border-radius: 5px;
+  background: #fff;
+  color: #263f49;
+  font: inherit;
+  font-size: 13px;
+}
+
+.field textarea {
+  min-height: 115px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.dangerButton:focus-visible,
+.textButton:focus-visible,
+.recordButton:focus-visible,
+.statusAction:focus-visible {
+  outline: 3px solid #288a82;
+  outline-offset: 2px;
+}
+
+.fieldHint {
+  color: var(--doctor-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton,
+.textButton,
+.statusAction {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+
+.primaryButton {
+  background: var(--doctor-teal);
+  color: #fff;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--doctor-teal-dark);
+}
+
+.secondaryButton,
+.statusAction {
+  border-color: #d4e2dc;
+  background: #f7faf8;
+  color: #315e57;
+}
+
+.secondaryButton:hover:not(:disabled),
+.statusAction:hover:not(:disabled) {
+  background: #edf5f1;
+}
+
+.dangerButton {
+  border-color: #ead9d7;
+  background: #fff8f7;
+  color: #8b3d3a;
+}
+
+.dangerButton:hover:not(:disabled) {
+  background: #fdf0ef;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled,
+.statusAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.textButton {
+  min-height: auto;
+  padding: 4px 2px;
+  background: transparent;
+  color: var(--doctor-teal-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.statusCard {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--doctor-border);
+  border-radius: 6px;
+  background: #fbfcfb;
+}
+
+.statusHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.statusHeader strong {
+  color: var(--doctor-navy);
+  font-size: 14px;
+}
+
+.pendingStatus {
+  border-color: #f0dfc4;
+  background: #fff8eb;
+  color: #77551c;
+}
+
+.activeStatus {
+  border-color: #d5e9dd;
+  background: #eff8f2;
+  color: #326445;
+}
+
+.expiredStatus,
+.revokedStatus,
+.noneStatus {
+  border-color: #e6e9e8;
+  background: #f4f6f5;
+  color: #59696d;
+}
+
+.statusDetails {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  color: var(--doctor-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.statusDetails strong {
+  color: #354f57;
+}
+
+.patientList,
+.recordList,
+.prescriptionList,
+.timeline {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recordButton {
+  display: grid;
+  width: 100%;
+  min-height: 54px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 10px;
+  padding: 10px;
+  border: 1px solid var(--doctor-border);
+  border-radius: 5px;
+  background: #fff;
+  color: #334e56;
+  cursor: pointer;
+  text-align: left;
+}
+
+.recordButton[aria-pressed="true"] {
+  border-color: #86b5a5;
+  background: #f2f8f4;
+}
+
+.recordButton strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.recordButton small {
+  grid-column: 1;
+  color: var(--doctor-muted);
+  font-size: 11px;
+}
+
+.recordButton svg {
+  width: 16px;
+  height: 16px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: #608279;
+}
+
+.detailsList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.detailsList div {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 5px;
+  background: var(--doctor-soft);
+}
+
+.detailsList dt {
+  margin-bottom: 4px;
+  color: var(--doctor-muted);
+  font-size: 10px;
+}
+
+.detailsList dd {
+  margin: 0;
+  color: #334e56;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.reportList {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+  color: #445b61;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.noteList {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.noteButton {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--doctor-border);
+  border-radius: 4px;
+  background: #fff;
+  color: #3a555e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.noteButton[aria-pressed="true"] {
+  border-color: #86b5a5;
+  background: #f2f8f4;
+}
+
+.noteButton small {
+  flex: 0 0 auto;
+  color: var(--doctor-muted);
+  font-size: 10px;
+}
+
+.prescriptionCard {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--doctor-border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.prescriptionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.prescriptionHeader h4 {
+  margin: 0;
+  color: var(--doctor-navy);
+  font-size: 14px;
+}
+
+.prescriptionMeta {
+  display: grid;
+  gap: 5px;
+  color: var(--doctor-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.prescriptionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.historyItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  color: #425960;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.historyItem time {
+  color: var(--doctor-muted);
+  font-size: 10px;
+}
+
+.qrPreview {
+  display: grid;
+  width: 124px;
+  height: 124px;
+  place-items: center;
+  border: 7px solid #fff;
+  outline: 1px solid #dce5e1;
+  background:
+    repeating-conic-gradient(#304d52 0% 25%, #fff 0% 50%) 0 0 / 14px 14px,
+    #fff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 5px #183541, 0 0 7px #183541;
+}
+
+.extensionForm {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--doctor-border);
+}
+
+.extensionRow {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.6fr) minmax(0, 1.4fr) auto;
+  align-items: end;
+  gap: 9px;
+}
+
+.emptyState {
+  display: grid;
+  min-height: 90px;
+  place-content: center;
+  gap: 5px;
+  color: var(--doctor-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.emptyState strong {
+  color: #354f57;
+}
+
+.inlineStatus {
+  min-height: 20px;
+  margin: 9px 0 0;
+  color: #35654f;
+  font-size: 12px;
+}
+
+.fieldError {
+  margin: 8px 0 0;
+  color: #8b3d3a;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .panelGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .featurePage {
+    gap: 12px;
+    padding-top: 14px;
+  }
+
+  .pageIntro {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .fieldGrid,
+  .detailsList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .extensionRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .buttonRow > button,
+  .prescriptionActions > button,
+  .extensionRow > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doctorDashboard *,
+  .doctorDashboard *::before,
+  .doctorDashboard *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

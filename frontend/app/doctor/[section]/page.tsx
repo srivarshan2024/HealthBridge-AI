@@ -4,6 +4,9 @@ import {
   WorkspacePlaceholder,
   type WorkspaceSection,
 } from "@/components/dashboard/workspace-placeholder";
+import { DoctorPatientsPage } from "@/components/doctor/doctor-patients-page";
+import { DoctorPrescriptionsPage } from "@/components/doctor/doctor-prescriptions-page";
+import { DoctorRecordsPage } from "@/components/doctor/doctor-records-page";
 
 const sections: Record<string, WorkspaceSection> = {
   appointments: {
@@ -15,19 +18,19 @@ const sections: Record<string, WorkspaceSection> = {
   patients: {
     title: "Patients",
     description:
-      "A demo space for browsing the fictional patient profiles shown in the workspace.",
+      "Review fictional patient profiles, request demo access, and check consent status.",
     icon: "profile",
   },
   records: {
     title: "Health records",
     description:
-      "A demo space for sample record references. No provider records are connected.",
+      "Review patient-approved fictional record previews and edit demo clinical notes.",
     icon: "records",
   },
   prescriptions: {
     title: "Prescriptions",
     description:
-      "A demo space for fictional prescription workflow examples only.",
+      "Create, review, simulate signing, and track fictional prescriptions.",
     icon: "prescriptions",
   },
   profile: {
@@ -72,6 +75,16 @@ export default async function DoctorSectionPage({
   const page = sections[section];
 
   if (!page) notFound();
+
+  if (section === "patients") {
+    return <DoctorPatientsPage initialPatientId={undefined} />;
+  }
+  if (section === "records") {
+    return <DoctorRecordsPage />;
+  }
+  if (section === "prescriptions") {
+    return <DoctorPrescriptionsPage />;
+  }
 
   return (
     <WorkspacePlaceholder

@@ -105,6 +105,8 @@
 .sidebarNavigation {
   display: grid;
   align-content: start;
+  min-height: 0;
+  overflow-y: auto;
   padding-top: 25px;
 }
 

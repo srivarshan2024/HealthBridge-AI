@@ -4,24 +4,27 @@ import {
   WorkspacePlaceholder,
   type WorkspaceSection,
 } from "@/components/dashboard/workspace-placeholder";
+import { PharmacyDispensingPage } from "@/components/pharmacy/pharmacy-dispensing-page";
+import { PharmacyPrescriptionsPage } from "@/components/pharmacy/pharmacy-prescriptions-page";
+import { PharmacyVerificationPage } from "@/components/pharmacy/pharmacy-verification-page";
 
 const sections: Record<string, WorkspaceSection> = {
   prescriptions: {
     title: "Prescription queue",
     description:
-      "A demo space for reviewing the fictional prescription records shown in the pharmacy workspace.",
+      "Review fictional Doctor demo prescriptions, lifecycle status, demo validity dates, and extension requests.",
     icon: "prescriptions",
   },
   verification: {
     title: "Verification",
     description:
-      "A demo space for simulated verification outcomes. No real code is scanned or checked.",
+      "Use simulated QR selection or manual demo-code lookup to inspect local prescription status; no real code is scanned or checked.",
     icon: "shield",
   },
   dispensing: {
     title: "Dispensing",
     description:
-      "A demo space for fictional dispensing entries and mock quantity updates.",
+      "Record fictional partial or complete dispense entries and review the local demo transaction ledger.",
     icon: "activity",
   },
   profile: {
@@ -66,6 +69,10 @@ export default async function PharmacySectionPage({
   const page = sections[section];
 
   if (!page) notFound();
+
+  if (section === "prescriptions") return <PharmacyPrescriptionsPage />;
+  if (section === "verification") return <PharmacyVerificationPage />;
+  if (section === "dispensing") return <PharmacyDispensingPage />;
 
   return (
     <WorkspacePlaceholder

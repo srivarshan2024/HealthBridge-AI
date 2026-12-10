@@ -9,13 +9,14 @@ import {
 } from "react";
 import {
   DashboardSidebar,
-  type DashboardNavigationGroup,
 } from "../../dashboard/dashboard-sidebar";
 import {
   DashboardIcon,
   type DashboardIconName,
 } from "../../patient/dashboard/dashboard-icon";
 import sharedStyles from "../../patient/dashboard/patient-dashboard.module.css";
+import { doctorSamplePatients } from "../doctor-demo-data";
+import { doctorNavigationGroups } from "../doctor-navigation";
 import styles from "./doctor-dashboard.module.css";
 
 type AppointmentStatus = "Upcoming" | "Completed";
@@ -28,14 +29,6 @@ type SampleAppointment = {
   patientId: string;
   appointmentType: string;
   status: AppointmentStatus;
-};
-
-type SamplePatient = {
-  id: string;
-  name: string;
-  lastVisit: string;
-  appointment: string;
-  appointmentStatus: "Scheduled" | "Completed" | "No visit planned";
 };
 
 type SampleActivity = {
@@ -53,34 +46,6 @@ type PendingWorkflow = {
   href: string;
   icon: DashboardIconName;
 };
-
-const navigationGroups: DashboardNavigationGroup[] = [
-  {
-    label: "Workspace",
-    links: [
-      { label: "Overview", href: "/doctor/dashboard", icon: "overview" },
-      {
-        label: "Appointments",
-        href: "/doctor/appointments",
-        icon: "appointments",
-      },
-      { label: "Patients", href: "/doctor/patients", icon: "profile" },
-      { label: "Health records", href: "/doctor/records", icon: "records" },
-      {
-        label: "Prescriptions",
-        href: "/doctor/prescriptions",
-        icon: "prescriptions",
-      },
-    ],
-  },
-  {
-    label: "Account",
-    links: [
-      { label: "Profile", href: "/doctor/profile", icon: "profile" },
-      { label: "Settings", href: "/doctor/settings", icon: "settings" },
-    ],
-  },
-];
 
 const appointments: SampleAppointment[] = [
   {
@@ -114,37 +79,6 @@ const appointments: SampleAppointment[] = [
     patientId: "DEMO-PT-119",
     appointmentType: "Care review",
     status: "Upcoming",
-  },
-];
-
-const patients: SamplePatient[] = [
-  {
-    id: "DEMO-PT-104",
-    name: "Jordan Example",
-    lastVisit: "Dec 09, 2026",
-    appointment: "9:00 AM today",
-    appointmentStatus: "Completed",
-  },
-  {
-    id: "DEMO-PT-108",
-    name: "Riley Sample",
-    lastVisit: "Dec 09, 2026",
-    appointment: "10:15 AM today",
-    appointmentStatus: "Completed",
-  },
-  {
-    id: "DEMO-PT-112",
-    name: "Casey Demo",
-    lastVisit: "Nov 25, 2026",
-    appointment: "1:30 PM today",
-    appointmentStatus: "Scheduled",
-  },
-  {
-    id: "DEMO-PT-119",
-    name: "Morgan Placeholder",
-    lastVisit: "Nov 18, 2026",
-    appointment: "3:00 PM today",
-    appointmentStatus: "Scheduled",
   },
 ];
 
@@ -287,9 +221,9 @@ export function DoctorDashboard() {
 
   const visiblePatients = useMemo(() => {
     const query = patientSearch.trim().toLowerCase();
-    if (!query) return patients;
+    if (!query) return doctorSamplePatients;
 
-    return patients.filter((patient) =>
+    return doctorSamplePatients.filter((patient) =>
       [patient.name, patient.id, patient.lastVisit, patient.appointment].some(
         (value) => value.toLowerCase().includes(query),
       ),
@@ -310,7 +244,7 @@ export function DoctorDashboard() {
       <DashboardSidebar
         activeHref="/doctor/dashboard"
         brandHref="/doctor/dashboard"
-        groups={navigationGroups}
+        groups={doctorNavigationGroups}
         isOpen={mobileNavigationOpen}
         onNavigate={() => setMobileNavigationOpen(false)}
         sidebarId="doctor-sidebar"
@@ -621,9 +555,9 @@ export function DoctorDashboard() {
                           </span>
                         </span>
                         <Link
-                          aria-label={`View demo placeholder for ${patient.name}`}
+                          aria-label={`View demo access details for ${patient.name}`}
                           className={styles.viewPatient}
-                          href={`/doctor/patients?patient=${patient.id}`}
+                          href={`/doctor/patients/${patient.id}`}
                         >
                           View patient
                           <DashboardIcon name="chevron" />
@@ -676,7 +610,7 @@ export function DoctorDashboard() {
                         <span>Sample task</span>
                       </span>
                       <Link
-                        aria-label={`Open ${workflow.title} demo placeholder`}
+                        aria-label={`Open ${workflow.title} demo workflow`}
                         className={styles.workflowAction}
                         href={workflow.href}
                       >
