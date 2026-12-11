@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import {
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { apiRequest } from "@/lib/api-client";
+import { getPortalToken } from "@/lib/backend-sync";
 import {
   DashboardSidebar,
   type DashboardNavigationGroup,
@@ -271,6 +274,7 @@ export function AdminDashboard() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("All roles");
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>("All statuses");
+  const [users, setUsers] = useState<DemoUser[]>(demoUsers);
   const [selectedUser, setSelectedUser] = useState<DemoUser | null>(null);
   const [verificationRequests, setVerificationRequests] = useState(
     initialVerificationRequests,
@@ -283,10 +287,84 @@ export function AdminDashboard() {
     getServerTodayLabel,
   );
 
+  useEffect(() => {
+    let active = true;
+    async function loadAdminData() {
+      try {
+        const token = await getPortalToken("admin");
+        const [usersRes, queueRes, auditRes] = await Promise.all([
+          apiRequest<{
+            items: Array<{ id: string; role: string; name: string; status: string }>;
+          }>("/api/v1/admin/users", { token }),
+          apiRequest<{
+            items: Array<{
+              doctor_id: string;
+              name: string;
+              registry_id: string;
+              specialty: string;
+              created_at: string;
+            }>;
+          }>("/api/v1/admin/verification-queue", { token }),
+          apiRequest<{ valid: boolean; total_entries: number }>("/api/v1/audit/verify", {
+            token,
+          }),
+        ]);
+        if (!active) return;
+        if (usersRes.items.length) {
+          setUsers(
+            usersRes.items.map((u) => ({
+              id: u.id,
+              name: u.name,
+              role:
+                u.role === "doctor"
+                  ? "Doctor"
+                  : u.role === "pharmacist"
+                    ? "Pharmacy"
+                    : u.role === "admin"
+                      ? "Admin"
+                      : "Patient",
+              registered: "Seeded",
+              status: u.status === "suspended" ? "Suspended" : "Active",
+            })),
+          );
+        }
+        if (queueRes.items.length) {
+          setVerificationRequests(
+            queueRes.items.map((d) => ({
+              id: d.doctor_id,
+              applicant: `${d.name} (${d.registry_id})`,
+              type: "Doctor",
+              submitted: d.created_at.slice(0, 10),
+              status: "Pending review",
+            })),
+          );
+        }
+        setActivity((prev) => [
+          {
+            id: "live-audit-verify",
+            title: auditRes.valid
+              ? "Audit hash chain verified"
+              : "Audit hash chain alert",
+            detail: `${auditRes.total_entries} audit entries verified on server.`,
+            time: "Just now",
+            icon: "shield",
+          },
+          ...prev,
+        ]);
+      } catch {
+        // Keep starter data if backend is offline
+      }
+    }
+    void loadAdminData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const visibleUsers = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
 
-    return demoUsers.filter((user) => {
+    return users.filter((user) => {
       const matchesQuery =
         !query ||
         [user.name, user.id, user.role, user.registered, user.status].some(
@@ -299,7 +377,7 @@ export function AdminDashboard() {
 
       return matchesQuery && matchesRole && matchesStatus;
     });
-  }, [roleFilter, statusFilter, userSearch]);
+  }, [roleFilter, statusFilter, userSearch, users]);
 
   const pendingVerificationCount = verificationRequests.filter(
     (request) => request.status === "Pending review",
@@ -310,6 +388,15 @@ export function AdminDashboard() {
       (item) => item.id === requestId,
     );
     if (!request || request.status !== "Pending review") return;
+
+    void getPortalToken("admin")
+      .then((token) =>
+        apiRequest(`/api/v1/doctors/${requestId}/verify`, {
+          method: "POST",
+          token,
+        }),
+      )
+      .catch(() => undefined);
 
     setVerificationRequests((current) =>
       current.map((item) =>

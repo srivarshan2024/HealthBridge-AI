@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: healthbridge-api-pdb
+  namespace: healthbridge
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: healthbridge-api

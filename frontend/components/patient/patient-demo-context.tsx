@@ -8,10 +8,17 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import {
+  fetchLivePatientState,
+  fetchLivePharmacyLedger,
+  fetchLivePrescriptions,
+  pushCheckIn,
+  pushConsentDecision,
+  pushConsentRequest,
+  pushConsentRevoke,
+  pushPrescriptionTransition,
+} from "@/lib/backend-sync";
 
-const STORAGE_KEY = "healthbridge.demo.v3";
-const PREVIOUS_STORAGE_KEY = "healthbridge.demo.v2";
-const LEGACY_STORAGE_KEY = "healthbridge.patient-demo.v1";
 export const DEMO_TODAY = "2026-12-09";
 export const PRESCRIPTION_CONSENT_SCOPE = "Prescription sharing · Demo";
 const DEMO_PATIENT_ID = "DEMO-PT-201";
@@ -589,121 +596,6 @@ function isTreatmentExtension(
   );
 }
 
-function isLegacyPatientDemoState(
-  value: unknown,
-): value is LegacyPatientDemoState {
-  if (!isObject(value) || value.version !== 1) return false;
-  return (
-    Array.isArray(value.accessRequests) &&
-    value.accessRequests.every(isAccessRequest) &&
-    Array.isArray(value.consents) &&
-    value.consents.every(isConsent) &&
-    Array.isArray(value.accessHistory) &&
-    value.accessHistory.every(isAccessEvent) &&
-    Array.isArray(value.appointments) &&
-    value.appointments.every(isAppointment) &&
-    Array.isArray(value.checkIns) &&
-    value.checkIns.every(isCheckIn)
-  );
-}
-
-function isPatientDemoState(value: unknown): value is PatientDemoState {
-  if (!isObject(value) || value.version !== 3) return false;
-  return (
-    Array.isArray(value.accessRequests) &&
-    value.accessRequests.every(isCurrentAccessRequest) &&
-    Array.isArray(value.consents) &&
-    value.consents.every(isCurrentConsent) &&
-    Array.isArray(value.accessHistory) &&
-    value.accessHistory.every(isAccessEvent) &&
-    Array.isArray(value.appointments) &&
-    value.appointments.every(isAppointment) &&
-    Array.isArray(value.checkIns) &&
-    value.checkIns.every(isCheckIn) &&
-    Array.isArray(value.doctorNotes) &&
-    value.doctorNotes.every(isDoctorNote) &&
-    Array.isArray(value.doctorPrescriptions) &&
-    value.doctorPrescriptions.every(isDoctorPrescription) &&
-    Array.isArray(value.treatmentExtensions) &&
-    value.treatmentExtensions.every(isTreatmentExtension) &&
-    Array.isArray(value.pharmacyTransactions) &&
-    value.pharmacyTransactions.every(isPharmacyDispensingTransaction)
-  );
-}
-
-function isVersionTwoPatientDemoState(
-  value: unknown,
-): value is VersionTwoPatientDemoState {
-  if (!isObject(value) || value.version !== 2) return false;
-  return (
-    Array.isArray(value.accessRequests) &&
-    value.accessRequests.every(isCurrentAccessRequest) &&
-    Array.isArray(value.consents) &&
-    value.consents.every(isCurrentConsent) &&
-    Array.isArray(value.accessHistory) &&
-    value.accessHistory.every(isAccessEvent) &&
-    Array.isArray(value.appointments) &&
-    value.appointments.every(isAppointment) &&
-    Array.isArray(value.checkIns) &&
-    value.checkIns.every(isCheckIn) &&
-    Array.isArray(value.doctorNotes) &&
-    value.doctorNotes.every(isDoctorNote) &&
-    Array.isArray(value.doctorPrescriptions) &&
-    value.doctorPrescriptions.every(isVersionTwoDoctorPrescription) &&
-    Array.isArray(value.treatmentExtensions) &&
-    value.treatmentExtensions.every(isTreatmentExtension)
-  );
-}
-
-function migrateVersionTwoState(
-  previous: VersionTwoPatientDemoState,
-): PatientDemoState {
-  return {
-    ...previous,
-    version: 3,
-    doctorPrescriptions: previous.doctorPrescriptions.map((prescription) => ({
-      ...prescription,
-      quantity: 30,
-      validUntil: DEMO_TODAY,
-    })),
-    pharmacyTransactions: [],
-  };
-}
-
-function migrateLegacyState(
-  legacy: LegacyPatientDemoState,
-): VersionTwoPatientDemoState {
-  return {
-    version: 2,
-    accessRequests: legacy.accessRequests.map((request) => ({
-      ...request,
-      patientId: request.patientId ?? DEMO_PATIENT_ID,
-      patientName: request.patientName ?? DEMO_PATIENT_NAME,
-      doctorId:
-        request.doctorId ??
-        (request.doctor === DEMO_DOCTOR_NAME
-          ? DEMO_DOCTOR_ID
-          : `demo-${request.doctor.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`),
-    })),
-    consents: legacy.consents.map((consent) => ({
-      ...consent,
-      patientId: consent.patientId ?? DEMO_PATIENT_ID,
-      patientName: consent.patientName ?? DEMO_PATIENT_NAME,
-      doctorId:
-        consent.doctorId ??
-        (consent.doctor === DEMO_DOCTOR_NAME
-          ? DEMO_DOCTOR_ID
-          : `demo-${consent.doctor.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`),
-    })),
-    accessHistory: legacy.accessHistory,
-    appointments: legacy.appointments,
-    checkIns: legacy.checkIns,
-    doctorNotes: [],
-    doctorPrescriptions: [],
-    treatmentExtensions: [],
-  };
-}
-
 const PatientDemoContext = createContext<PatientDemoContextValue | null>(null);
 
 type PatientDemoSnapshot = {
@@ -720,7 +612,6 @@ const serverSnapshot: PatientDemoSnapshot = {
 
 let snapshot = serverSnapshot;
 let initialized = false;
-let persistenceAvailable = true;
 const listeners = new Set<() => void>();
 
 function notifySubscribers() {
@@ -728,17 +619,7 @@ function notifySubscribers() {
 }
 
 function persistSnapshot() {
-  if (!persistenceAvailable || typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot.state));
-  } catch {
-    persistenceAvailable = false;
-    snapshot = {
-      ...snapshot,
-      storageNotice:
-        "Browser storage could not save demo changes. Changes will remain in memory for this visit only.",
-    };
-  }
+  // Persisted on the backend API rather than browser localStorage.
 }
 
 function updateDemoState(
@@ -755,55 +636,52 @@ function initializeDemoStore() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
 
-  let state = initialState;
-  let notice: string | null = null;
-  let shouldPersist = true;
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const parsed: unknown = JSON.parse(stored);
-      if (isPatientDemoState(parsed)) {
-        state = parsed;
-      } else {
-        shouldPersist = false;
-        notice =
-          "Saved demo data could not be validated. This visit is using fictional starter data and will not overwrite the saved value.";
-      }
-    } else {
-      const previousStored = window.localStorage.getItem(PREVIOUS_STORAGE_KEY);
-      if (previousStored) {
-        const parsedPrevious: unknown = JSON.parse(previousStored);
-        if (isVersionTwoPatientDemoState(parsedPrevious)) {
-          state = migrateVersionTwoState(parsedPrevious);
-        } else {
-          shouldPersist = false;
-          notice =
-            "Saved demo data could not be upgraded safely. This visit is using fictional starter data and will not overwrite the saved value.";
-        }
-      } else {
-        const legacyStored = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (legacyStored) {
-          const parsedLegacy: unknown = JSON.parse(legacyStored);
-          if (isLegacyPatientDemoState(parsedLegacy)) {
-            state = migrateVersionTwoState(migrateLegacyState(parsedLegacy));
-          } else {
-            shouldPersist = false;
-            notice =
-              "Saved demo data could not be migrated safely. This visit is using fictional starter data and will not overwrite the saved value.";
-          }
-        }
-      }
-    }
-  } catch {
-    shouldPersist = false;
-    notice =
-      "Browser storage is unavailable or unreadable. Changes will remain in memory for this visit only.";
-  }
-
-  persistenceAvailable = shouldPersist;
-  snapshot = { state, isReady: true, storageNotice: notice };
-  if (persistenceAvailable) persistSnapshot();
+  snapshot = { state: initialState, isReady: true, storageNotice: null };
   notifySubscribers();
+
+  void fetchLivePatientState().then((live) => {
+    if (!live) return;
+    snapshot = {
+      ...snapshot,
+      state: {
+        ...snapshot.state,
+        accessRequests: live.accessRequests.length
+          ? live.accessRequests
+          : snapshot.state.accessRequests,
+        consents: live.consents.length
+          ? live.consents
+          : snapshot.state.consents,
+        accessHistory: live.accessHistory.length
+          ? live.accessHistory
+          : snapshot.state.accessHistory,
+        appointments: live.appointments.length
+          ? live.appointments
+          : snapshot.state.appointments,
+        checkIns: live.checkIns.length
+          ? live.checkIns
+          : snapshot.state.checkIns,
+      },
+    };
+    notifySubscribers();
+  });
+
+  void fetchLivePrescriptions().then((rxs) => {
+    if (!rxs || !rxs.length) return;
+    snapshot = {
+      ...snapshot,
+      state: { ...snapshot.state, doctorPrescriptions: rxs },
+    };
+    notifySubscribers();
+  });
+
+  void fetchLivePharmacyLedger().then((txs) => {
+    if (!txs || !txs.length) return;
+    snapshot = {
+      ...snapshot,
+      state: { ...snapshot.state, pharmacyTransactions: txs },
+    };
+    notifySubscribers();
+  });
 }
 
 function subscribe(listener: () => void) {
@@ -881,6 +759,11 @@ function respondToAccessRequest(
         : current.consents,
     };
   });
+  void pushConsentDecision(
+    requestId,
+    decision === "approve" ? "approved" : "denied",
+    (durationDays ?? 1) * 24,
+  );
 }
 
 function revokeConsent(consentId: string) {
@@ -896,6 +779,7 @@ function revokeConsent(consentId: string) {
         : consent,
     ),
   }));
+  void pushConsentRevoke(consentId);
 }
 
 function addAppointment(appointment: PatientAppointment) {
@@ -910,6 +794,7 @@ function addCheckIn(checkIn: PatientCheckIn) {
     ...current,
     checkIns: [checkIn, ...current.checkIns],
   }));
+  void pushCheckIn(checkIn.mood, checkIn.energy >= 3);
 }
 
 function hasActiveDemoConsent(
@@ -1123,6 +1008,11 @@ function transitionDoctorPrescription(
       ),
     };
   });
+  if (status === "signed-demo") {
+    void pushPrescriptionTransition(prescriptionId, "sign");
+  } else if (status === "revoked-demo") {
+    void pushPrescriptionTransition(prescriptionId, "revoke");
+  }
 }
 
 function requestTreatmentExtension(

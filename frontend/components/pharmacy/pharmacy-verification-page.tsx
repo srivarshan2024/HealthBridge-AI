@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { pushVerifyQrToken } from "@/lib/backend-sync";
 import { useHealthBridgeDemo } from "../patient/patient-demo-context";
 import { PharmacyFeatureLayout } from "./pharmacy-feature-layout";
 import {
@@ -20,6 +21,7 @@ export function PharmacyVerificationPage() {
   const [scannerPrescriptionId, setScannerPrescriptionId] = useState("");
   const [resultId, setResultId] = useState<string | null>(null);
   const [lookupError, setLookupError] = useState("");
+  const [liveVerifyMessage, setLiveVerifyMessage] = useState("");
   const result = state.doctorPrescriptions.find(
     (prescription) => prescription.id === resultId,
   );
@@ -28,8 +30,28 @@ export function PharmacyVerificationPage() {
     : null;
   const resultIsConsentBlocked = resultStatus === "consent-required";
 
-  function submitCode(event: FormEvent<HTMLFormElement>) {
+  async function submitCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setLiveVerifyMessage("");
+    const trimmed = code.trim();
+    if (trimmed.startsWith("hbqr_") || trimmed.startsWith("demo-qr-")) {
+      try {
+        const res = await pushVerifyQrToken(trimmed);
+        if (!res.valid) {
+          setResultId(null);
+          setLookupError(`Server verification failed: ${res.reason ?? "INVALID"}`);
+        } else {
+          setLookupError("");
+          setLiveVerifyMessage(
+            `Verified by server: prescription ${res.prescription_id} (${res.status}), ${res.items.length} dispensable item(s).`,
+          );
+        }
+        return;
+      } catch (err) {
+        setLookupError(err instanceof Error ? err.message : "Server verification error");
+        return;
+      }
+    }
     const prescription = findPrescriptionByDemoCode(
       code,
       state.doctorPrescriptions,
@@ -38,7 +60,7 @@ export function PharmacyVerificationPage() {
     if (!prescription) {
       setResultId(null);
       setLookupError(
-        "No fictional Doctor demo prescription matched that code. Check the code in the Doctor or Pharmacy demo queue.",
+        "No prescription matched that code. Enter an hbqr_... / demo-qr-... token or a demo code.",
       );
       return;
     }

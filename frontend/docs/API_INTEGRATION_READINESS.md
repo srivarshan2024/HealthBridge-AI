@@ -135,3 +135,17 @@ states before exposing real portal data.
 
 These are proposed engineering considerations, not claims about existing
 backend capabilities or compliance.
+
+---
+
+## Implemented Backend API (Ready for Frontend Integration)
+
+A FastAPI backend is now implemented under `backend/` with the following contract and security controls:
+
+- **OpenAPI Specification**: `backend/docs/openapi.json`
+- **Screen-to-Endpoint Map & Mock Replacement List**: `backend/docs/API_MAP.md`
+- **STRIDE Threat Model**: `backend/docs/THREAT_MODEL.md`
+- **Authentication**: Keycloak OIDC JWT (`Authorization: Bearer <token>`), with TOTP MFA required for `doctor` tokens.
+- **Standard Error Envelope**: `{"error": {"code": "...", "message": "...", "request_id": "..."}}`
+- **Demo Mode Header**: `X-Demo-Mode: true` on all responses; external ABDM, hospital adapters, doctor registry, SMS/Push, OCR, and LLM providers run in `INTEGRATIONS_MODE=mock` by default.
+
