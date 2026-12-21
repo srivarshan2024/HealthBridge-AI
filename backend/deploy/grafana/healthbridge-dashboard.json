@@ -1,0 +1,73 @@
+{
+  "title": "HealthBridge-AI Backend Observability",
+  "uid": "healthbridge-api-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Request Rate by Status",
+      "targets": [
+        { "expr": "sum(rate(healthbridge_http_requests_total[5m])) by (status)", "legendFormat": "{{status}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP Request Latency p95 (s)",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(healthbridge_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Consent Decisions",
+      "targets": [
+        { "expr": "sum(increase(healthbridge_consent_decisions_total[1h])) by (decision)", "legendFormat": "{{decision}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Pharmacy Dispenses by Outcome",
+      "targets": [
+        { "expr": "sum(increase(healthbridge_dispense_total[1h])) by (outcome)", "legendFormat": "{{outcome}}" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Signature Failures",
+      "targets": [
+        { "expr": "sum(healthbridge_signature_failures_total)" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Expired Prescriptions",
+      "targets": [
+        { "expr": "sum(healthbridge_expired_prescriptions_total)" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Audit Chain Breaks",
+      "targets": [
+        { "expr": "sum(healthbridge_audit_chain_breaks_total)" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "AI Wellness Guard Blocks",
+      "targets": [
+        { "expr": "sum(increase(healthbridge_ai_guard_blocks_total[1h])) by (stage)", "legendFormat": "{{stage}}" }
+      ]
+    }
+  ]
+}

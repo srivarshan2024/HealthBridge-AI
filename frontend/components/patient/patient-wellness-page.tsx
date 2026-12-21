@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { apiRequest } from "@/lib/api-client";
+import { usePortalAuth } from "@/lib/auth-context";
 import { DashboardIcon } from "./dashboard/dashboard-icon";
 import { usePatientDemo } from "./patient-demo-context";
 import { PatientSectionLayout } from "./patient-section-layout";
@@ -22,18 +24,26 @@ function formatCheckInDate(value: string) {
   }).format(new Date(`${value}T12:00:00`));
 }
 
-function scriptedResponse() {
-  return "This is a scripted demo response, not an AI model. It cannot assess symptoms, interpret health records, or recommend treatment. For personal health questions, contact a qualified healthcare professional.";
+interface WellnessChatApiResponse {
+  conversation_id: string;
+  message_id: string;
+  reply: string;
+  guard_result: string;
+  flags_raised: string[];
+  suggest_appointment: boolean;
 }
 
 export function PatientWellnessPage() {
   const { state } = usePatientDemo();
+  const { token } = usePortalAuth("patient");
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
       speaker: "assistant",
-      text: "Welcome. This simulated wellness chat can demonstrate a message flow, but it does not provide health guidance.",
+      text: "Welcome. Ask me about general wellness habits like water, sleep, food, or light activity.",
     },
   ]);
   const nextMessageId = useRef(2);
@@ -41,24 +51,37 @@ export function PatientWellnessPage() {
     right.createdAt.localeCompare(left.createdAt),
   );
 
-  function sendMessage(event: FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = chatInput.trim();
-    if (!text) return;
+    if (!text || sending) return;
 
-    const userMessage: ChatMessage = {
-      id: nextMessageId.current,
-      speaker: "you",
-      text,
-    };
-    const assistantMessage: ChatMessage = {
-      id: nextMessageId.current + 1,
-      speaker: "assistant",
-      text: scriptedResponse(),
-    };
+    const userMsgId = nextMessageId.current;
     nextMessageId.current += 2;
-    setMessages((current) => [...current, userMessage, assistantMessage]);
+    setMessages((current) => [...current, { id: userMsgId, speaker: "you", text }]);
     setChatInput("");
+    setSending(true);
+
+    try {
+      const res = await apiRequest<WellnessChatApiResponse>("/api/v1/wellness-ai/chat", {
+        method: "POST",
+        token,
+        body: { message: text, conversation_id: conversationId },
+      });
+      setConversationId(res.conversation_id);
+      setMessages((current) => [
+        ...current,
+        { id: userMsgId + 1, speaker: "assistant", text: res.reply },
+      ]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to reach wellness assistant.";
+      setMessages((current) => [
+        ...current,
+        { id: userMsgId + 1, speaker: "assistant", text: msg },
+      ]);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (

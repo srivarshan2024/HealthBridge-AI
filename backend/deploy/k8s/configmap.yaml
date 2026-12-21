@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: healthbridge-api-config
+  namespace: healthbridge
+data:
+  APP_NAME: "HealthBridge-AI"
+  ENVIRONMENT: "staging"
+  DEMO_MODE: "true"
+  INTEGRATIONS_MODE: "mock"
+  API_V1_PREFIX: "/api/v1"
+  CORS_ORIGINS: '["https://healthbridge.example.com"]'
+  MAX_CONSENT_DURATION_HOURS: "168"
+  EMERGENCY_OVERRIDE_DURATION_HOURS: "2"

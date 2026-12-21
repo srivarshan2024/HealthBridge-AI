@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: healthbridge-backend
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/healthbridge-ai/healthbridge.git
+    targetRevision: main
+    path: backend/deploy/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: healthbridge
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

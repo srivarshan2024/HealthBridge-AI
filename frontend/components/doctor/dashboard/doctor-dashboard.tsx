@@ -1,171 +1,24 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import {
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
-import {
-  DashboardSidebar,
-} from "../../dashboard/dashboard-sidebar";
-import {
-  DashboardIcon,
-  type DashboardIconName,
-} from "../../patient/dashboard/dashboard-icon";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGetMe, apiListAppointments, apiListConsents, apiListPrescriptions } from "@/lib/api";
+import { DashboardSidebar } from "../../dashboard/dashboard-sidebar";
+import { DashboardIcon, type DashboardIconName } from "../../patient/dashboard/dashboard-icon";
 import sharedStyles from "../../patient/dashboard/patient-dashboard.module.css";
-import { doctorSamplePatients } from "../doctor-demo-data";
 import { doctorNavigationGroups } from "../doctor-navigation";
 import styles from "./doctor-dashboard.module.css";
 
-type AppointmentStatus = "Upcoming" | "Completed";
-type AppointmentFilter = "All" | AppointmentStatus;
+type AppointmentItem = { id: string; time: string; patientId: string; status: string; appointmentType: string };
+type AppointmentFilter = "All" | "booked" | "completed" | "cancelled";
 
-type SampleAppointment = {
-  id: string;
-  time: string;
-  patientName: string;
-  patientId: string;
-  appointmentType: string;
-  status: AppointmentStatus;
-};
-
-type SampleActivity = {
-  id: string;
-  title: string;
-  detail: string;
-  time: string;
-  icon: DashboardIconName;
-};
-
-type PendingWorkflow = {
-  id: string;
-  title: string;
-  detail: string;
-  href: string;
-  icon: DashboardIconName;
-};
-
-const appointments: SampleAppointment[] = [
-  {
-    id: "demo-appt-201",
-    time: "9:00 AM",
-    patientName: "Jordan Example",
-    patientId: "DEMO-PT-104",
-    appointmentType: "Follow-up visit",
-    status: "Completed",
-  },
-  {
-    id: "demo-appt-202",
-    time: "10:15 AM",
-    patientName: "Riley Sample",
-    patientId: "DEMO-PT-108",
-    appointmentType: "Wellness consultation",
-    status: "Completed",
-  },
-  {
-    id: "demo-appt-203",
-    time: "1:30 PM",
-    patientName: "Casey Demo",
-    patientId: "DEMO-PT-112",
-    appointmentType: "Primary care visit",
-    status: "Upcoming",
-  },
-  {
-    id: "demo-appt-204",
-    time: "3:00 PM",
-    patientName: "Morgan Placeholder",
-    patientId: "DEMO-PT-119",
-    appointmentType: "Care review",
-    status: "Upcoming",
-  },
-];
-
-const activity: SampleActivity[] = [
-  {
-    id: "demo-activity-1",
-    title: "Sample appointment completed",
-    detail: "Jordan Example · DEMO-PT-104",
-    time: "Today · 9:42 AM",
-    icon: "appointments",
-  },
-  {
-    id: "demo-activity-2",
-    title: "Sample prescription issued",
-    detail: "Medication sample C · DEMO-PT-108",
-    time: "Today · 9:48 AM",
-    icon: "prescriptions",
-  },
-  {
-    id: "demo-activity-3",
-    title: "Sample health record updated",
-    detail: "Visit summary · DEMO-PT-104",
-    time: "Today · 10:02 AM",
-    icon: "records",
-  },
-];
-
-const pendingWorkflows: PendingWorkflow[] = [
-  {
-    id: "workflow-follow-up",
-    title: "Appointment follow-up",
-    detail: "Sample task · Riley Sample",
-    href: "/doctor/appointments",
-    icon: "appointments",
-  },
-  {
-    id: "workflow-prescription",
-    title: "Prescription review",
-    detail: "Sample task · Medication sample D",
-    href: "/doctor/prescriptions",
-    icon: "prescriptions",
-  },
-  {
-    id: "workflow-record",
-    title: "Health record review",
-    detail: "Sample task · Visit summary",
-    href: "/doctor/records",
-    icon: "records",
-  },
-];
-
-const appointmentFilters: AppointmentFilter[] = [
-  "All",
-  "Upcoming",
-  "Completed",
-];
-
-const subscribeToDate = () => () => {};
-const getTodayLabel = () =>
-  new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date());
-const getServerTodayLabel = () => "Today";
-
-function DoctorMetric({
-  label,
-  value,
-  detail,
-  icon,
-  tone,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  icon: DashboardIconName;
-  tone: "teal" | "blue" | "green" | "sand";
-}) {
+function DoctorMetric({ label, value, detail, icon, tone }: { label: string; value: string; detail: string; icon: DashboardIconName; tone: "teal" | "blue" | "green" | "sand"; }) {
   return (
     <article className={sharedStyles.statCard}>
       <div className={sharedStyles.statTopline}>
         <span className={sharedStyles.statLabel}>{label}</span>
-        <span className={`${sharedStyles.statIcon} ${sharedStyles[tone]}`}>
-          <DashboardIcon name={icon} />
-        </span>
+        <span className={`${sharedStyles.statIcon} ${sharedStyles[tone]}`}><DashboardIcon name={icon} /></span>
       </div>
       <p className={sharedStyles.statValue}>{value}</p>
       <p className={sharedStyles.statDetail}>{detail}</p>
@@ -173,495 +26,86 @@ function DoctorMetric({
   );
 }
 
-function PanelHeading({
-  eyebrow,
-  title,
-  action,
-  id,
-}: {
-  eyebrow?: string;
-  title: string;
-  action?: ReactNode;
-  id?: string;
-}) {
-  return (
-    <div className={sharedStyles.cardHeading}>
-      <div>
-        {eyebrow ? (
-          <p className={sharedStyles.cardEyebrow}>{eyebrow}</p>
-        ) : null}
-        <h2 id={id}>{title}</h2>
-      </div>
-      {action}
-    </div>
-  );
-}
-
 export function DoctorDashboard() {
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [patientSearch, setPatientSearch] = useState("");
-  const [appointmentFilter, setAppointmentFilter] =
-    useState<AppointmentFilter>("All");
-  const todayLabel = useSyncExternalStore(
-    subscribeToDate,
-    getTodayLabel,
-    getServerTodayLabel,
-  );
+  const [appointmentFilter, setAppointmentFilter] = useState<AppointmentFilter>("All");
 
-  const visibleAppointments = useMemo(
-    () =>
-      appointmentFilter === "All"
-        ? appointments
-        : appointments.filter(
-            (appointment) => appointment.status === appointmentFilter,
-          ),
-    [appointmentFilter],
-  );
+  const me = useQuery({ queryKey: ["me"], queryFn: () => apiGetMe() });
+  const apptQ = useQuery({ queryKey: ["doctor", "appointments"], queryFn: apiListAppointments });
+  const consentQ = useQuery({ queryKey: ["doctor", "consents"], queryFn: apiListConsents });
+  const rxQ = useQuery({ queryKey: ["doctor", "prescriptions"], queryFn: apiListPrescriptions });
 
-  const visiblePatients = useMemo(() => {
-    const query = patientSearch.trim().toLowerCase();
-    if (!query) return doctorSamplePatients;
+  const appointments = useMemo<AppointmentItem[]>(() => {
+    const items = apptQ.data?.items ?? [];
+    return items.map((a) => ({
+      id: a.id,
+      patientId: a.patient_id,
+      time: new Date(a.slot).toLocaleString(),
+      status: a.status,
+      appointmentType: a.appointment_type,
+    }));
+  }, [apptQ.data]);
 
-    return doctorSamplePatients.filter((patient) =>
-      [patient.name, patient.id, patient.lastVisit, patient.appointment].some(
-        (value) => value.toLowerCase().includes(query),
-      ),
-    );
-  }, [patientSearch]);
+  const consentCount = useMemo(() => (consentQ.data?.items ?? []).filter((c) => c.status === "pending").length, [consentQ.data]);
+  const rxCount = rxQ.data?.items?.length ?? 0;
+  const loading = apptQ.isLoading || consentQ.isLoading || rxQ.isLoading;
+  const visible = useMemo(() => appointmentFilter === "All" ? appointments : appointments.filter((a) => a.status === appointmentFilter), [appointmentFilter, appointments]);
+  const todayCount = appointments.filter((a) => a.status === "booked").length;
+  const doctorName = me.data?.name ?? "Doctor";
 
   return (
     <div className={`${sharedStyles.dashboard} ${styles.doctorDashboard}`}>
-      {mobileNavigationOpen ? (
-        <button
-          aria-label="Close navigation"
-          className={sharedStyles.mobileOverlay}
-          onClick={() => setMobileNavigationOpen(false)}
-          type="button"
-        />
-      ) : null}
-
-      <DashboardSidebar
-        activeHref="/doctor/dashboard"
-        brandHref="/doctor/dashboard"
-        groups={doctorNavigationGroups}
-        isOpen={mobileNavigationOpen}
-        onNavigate={() => setMobileNavigationOpen(false)}
-        sidebarId="doctor-sidebar"
-        workspace="Doctor"
-      />
-
+      {mobileNavigationOpen ? <button aria-label="Close navigation" className={sharedStyles.mobileOverlay} onClick={() => setMobileNavigationOpen(false)} type="button" /> : null}
+      <DashboardSidebar activeHref="/doctor/dashboard" brandHref="/doctor/dashboard" groups={doctorNavigationGroups} isOpen={mobileNavigationOpen} onNavigate={() => setMobileNavigationOpen(false)} sidebarId="doctor-sidebar" workspace="Doctor" />
       <div className={sharedStyles.dashboardMain}>
         <header className={sharedStyles.topbar}>
           <div className={sharedStyles.topbarTitle}>
-            <button
-              aria-controls="doctor-sidebar"
-              aria-expanded={mobileNavigationOpen}
-              aria-label={mobileNavigationOpen ? "Close menu" : "Open menu"}
-              className={sharedStyles.mobileMenuButton}
-              onClick={() => setMobileNavigationOpen((open) => !open)}
-              type="button"
-            >
-              <DashboardIcon name={mobileNavigationOpen ? "close" : "menu"} />
-            </button>
-            <div>
-              <p className={sharedStyles.topbarEyebrow}>Doctor workspace</p>
-              <h1>Overview</h1>
-            </div>
+            <button aria-controls="doctor-sidebar" aria-expanded={mobileNavigationOpen} aria-label={mobileNavigationOpen ? "Close menu" : "Open menu"} className={sharedStyles.mobileMenuButton} onClick={() => setMobileNavigationOpen((o) => !o)} type="button"><DashboardIcon name={mobileNavigationOpen ? "close" : "menu"} /></button>
+            <div><p className={sharedStyles.topbarEyebrow}>Doctor workspace</p><h1>Overview</h1></div>
           </div>
-
-          <div className={sharedStyles.topbarActions}>
-            <label className={sharedStyles.searchBox}>
-              <DashboardIcon name="search" />
-              <input
-                aria-label="Search sample patients"
-                onChange={(event) => setPatientSearch(event.target.value)}
-                placeholder="Search patients"
-                type="search"
-                value={patientSearch}
-              />
-            </label>
-            <div className={sharedStyles.notificationWrap}>
-              <button
-                aria-expanded={notificationsOpen}
-                aria-label={
-                  notificationsOpen
-                    ? "Close notifications"
-                    : "Open notifications"
-                }
-                className={sharedStyles.iconButton}
-                onClick={() => setNotificationsOpen((open) => !open)}
-                type="button"
-              >
-                <DashboardIcon name={notificationsOpen ? "close" : "bell"} />
-                <span
-                  aria-hidden="true"
-                  className={sharedStyles.notificationDot}
-                />
-              </button>
-              {notificationsOpen ? (
-                <div className={sharedStyles.notificationPopover} role="status">
-                  <strong>Sample workspace update</strong>
-                  <span>
-                    Two fictional appointments are marked upcoming today.
-                  </span>
-                  <Link
-                    href="/doctor/appointments"
-                    onClick={() => setNotificationsOpen(false)}
-                  >
-                    View sample schedule
-                  </Link>
-                </div>
-              ) : null}
-            </div>
-            <Link
-              aria-label="Open doctor profile placeholder"
-              className={sharedStyles.profileButton}
-              href="/doctor/profile"
-            >
-              <span
-                aria-hidden="true"
-                className={`${sharedStyles.profileAvatar} ${styles.doctorAvatar}`}
-              >
-                MC
-              </span>
-              <span className={sharedStyles.profileName}>Dr. Maya Chen</span>
-              <DashboardIcon
-                className={sharedStyles.profileChevron}
-                name="chevron"
-              />
-            </Link>
-          </div>
+          <div className={sharedStyles.topbarActions}><Link className={sharedStyles.profileButton} href="/doctor/profile"><span aria-hidden="true" className={`${sharedStyles.profileAvatar} ${styles.doctorAvatar}`}>DR</span><span className={sharedStyles.profileName}>{doctorName}</span></Link></div>
         </header>
-
         <main className={sharedStyles.content}>
-          <div className={sharedStyles.demoNotice} role="note">
-            <DashboardIcon name="shield" />
-            <span>
-              <strong>Doctor dashboard demo</strong>
-              <span>
-                All names, IDs, appointments, and workflows are fictional
-                sample data. No provider systems are connected.
-              </span>
-            </span>
-          </div>
-
-          <section aria-labelledby="doctor-welcome" className={styles.welcome}>
-            <div>
-              <p className={styles.dateLabel}>{todayLabel}</p>
-              <h2 id="doctor-welcome">
-                Welcome to your workspace, <span>Dr. Chen.</span>
-              </h2>
-              <p>
-                A clear view of today’s sample schedule and workflow items.
-              </p>
-            </div>
-            <span className={styles.workspaceBadge}>
-              <span />
-              Sample workspace
-            </span>
+          <div className={sharedStyles.demoNotice} role="note"><DashboardIcon name="shield" /><span><strong>Live doctor workspace</strong><span>Appointments, consents, and prescriptions are loaded from the backend.</span></span></div>
+          <section aria-labelledby="doctor-welcome" className={styles.welcome}><div><h2 id="doctor-welcome">Welcome, <span>{doctorName}.</span></h2><p>Manage patient access, records, and prescriptions from live data.</p></div></section>
+          <section aria-label="Doctor summary" className={styles.metricGrid}>
+            <DoctorMetric detail="Booked appointments" icon="appointments" label="Upcoming appointments" tone="teal" value={String(todayCount)} />
+            <DoctorMetric detail="Awaiting your decision" icon="shield" label="Pending consent requests" tone="blue" value={String(consentCount)} />
+            <DoctorMetric detail="Created by you" icon="prescriptions" label="Prescriptions" tone="green" value={String(rxCount)} />
+            <DoctorMetric detail="Loaded from API" icon="profile" label="Appointments total" tone="sand" value={String(appointments.length)} />
           </section>
-
-          <section
-            aria-label="Doctor workspace summary"
-            className={styles.metricGrid}
-          >
-            <DoctorMetric
-              detail="Across today’s sample schedule"
-              icon="appointments"
-              label="Today's appointments"
-              tone="teal"
-              value="4"
-            />
-            <DoctorMetric
-              detail="Across this sample week"
-              icon="clock"
-              label="Upcoming appointments"
-              tone="blue"
-              value="6"
-            />
-            <DoctorMetric
-              detail="Fictional demo profiles"
-              icon="profile"
-              label="Sample patients"
-              tone="green"
-              value="24"
-            />
-            <DoctorMetric
-              detail="Sample workflow items"
-              icon="prescriptions"
-              label="Prescription reviews"
-              tone="sand"
-              value="3"
-            />
-          </section>
-
           <div className={styles.dashboardColumns}>
             <div className={styles.mainColumn}>
-              <section
-                aria-labelledby="schedule-heading"
-                className={`${sharedStyles.panel} ${styles.doctorPanel}`}
-              >
-                <PanelHeading
-                  action={
-                    <Link
-                      className={sharedStyles.subtleLink}
-                      href="/doctor/appointments"
-                    >
-                      Full schedule
-                      <DashboardIcon name="chevron" />
-                    </Link>
-                  }
-                  eyebrow="Today · Sample schedule"
-                  id="schedule-heading"
-                  title="Today's appointments"
-                />
-                <div
-                  aria-label="Filter appointments by status"
-                  className={styles.filterGroup}
-                  role="group"
-                >
-                  {appointmentFilters.map((filter) => (
-                    <button
-                      aria-pressed={appointmentFilter === filter}
-                      className={`${styles.filterButton} ${appointmentFilter === filter ? styles.filterActive : ""}`}
-                      key={filter}
-                      onClick={() => setAppointmentFilter(filter)}
-                      type="button"
-                    >
-                      {filter}
-                      {filter === "All" ? (
-                        <span>{appointments.length}</span>
-                      ) : (
-                        <span>
-                          {
-                            appointments.filter(
-                              (appointment) => appointment.status === filter,
-                            ).length
-                          }
-                        </span>
-                      )}
-                    </button>
+              <section aria-labelledby="schedule-heading" className={`${sharedStyles.panel} ${styles.doctorPanel}`}>
+                <div className={sharedStyles.cardHeading}><div><p className={sharedStyles.cardEyebrow}>Schedule</p><h2 id="schedule-heading">Appointments</h2></div></div>
+                <div aria-label="Filter appointments" className={styles.filterGroup} role="group">
+                  {(["All", "booked", "completed", "cancelled"] as const).map((f) => (
+                    <button aria-pressed={appointmentFilter === f} className={`${styles.filterButton} ${appointmentFilter === f ? styles.filterActive : ""}`} key={f} onClick={() => setAppointmentFilter(f)} type="button">{f}</button>
                   ))}
                 </div>
-
                 <div className={styles.scheduleList} aria-live="polite">
-                  {visibleAppointments.length ? (
-                    visibleAppointments.map((appointment) => (
-                      <article
-                        className={styles.scheduleRow}
-                        key={appointment.id}
-                      >
-                        <time className={styles.scheduleTime}>
-                          <DashboardIcon name="clock" />
-                          {appointment.time}
-                        </time>
-                        <div className={styles.schedulePatient}>
-                          <strong>{appointment.patientName}</strong>
-                          <span>
-                            Fictional ID: {appointment.patientId}
-                          </span>
-                        </div>
-                        <span className={styles.appointmentType}>
-                          {appointment.appointmentType}
-                        </span>
-                        <span
-                          className={`${styles.appointmentStatus} ${appointment.status === "Completed" ? styles.completed : styles.upcoming}`}
-                        >
-                          <span />
-                          {appointment.status}
-                        </span>
-                        <Link
-                          aria-label={`View sample details for ${appointment.patientName}'s appointment`}
-                          className={styles.viewAction}
-                          href={`/doctor/appointments?item=${appointment.id}`}
-                        >
-                          View
-                          <DashboardIcon name="arrow" />
-                        </Link>
-                      </article>
-                    ))
-                  ) : (
-                    <p className={styles.emptyState} role="status">
-                      No sample appointments in this filter.
-                    </p>
-                  )}
+                  {loading ? <p className={styles.emptyState}>Loading appointments...</p> : visible.length ? visible.map((a) => (
+                    <article className={styles.scheduleRow} key={a.id}>
+                      <time className={styles.scheduleTime}><DashboardIcon name="clock" />{a.time}</time>
+                      <div className={styles.schedulePatient}><strong>Patient</strong><span>ID: {a.patientId.slice(0, 8)}…</span></div>
+                      <span className={styles.appointmentType}>{a.appointmentType}</span>
+                      <span className={`${styles.appointmentStatus} ${a.status === "completed" ? styles.completed : styles.upcoming}`}>{a.status}</span>
+                    </article>
+                  )) : <p className={styles.emptyState} role="status">No appointments found.</p>}
                 </div>
-                <p className={styles.sectionFootnote}>
-                  These entries are fictional and do not represent real
-                  appointments.
-                </p>
-              </section>
-
-              <section
-                aria-labelledby="patients-heading"
-                className={`${sharedStyles.panel} ${styles.doctorPanel}`}
-              >
-                <PanelHeading
-                  action={
-                    <Link
-                      className={sharedStyles.subtleLink}
-                      href="/doctor/patients"
-                    >
-                      All sample patients
-                      <DashboardIcon name="chevron" />
-                    </Link>
-                  }
-                  eyebrow="Fictional demo profiles"
-                  id="patients-heading"
-                  title="Patient list"
-                />
-                <div className={styles.patientTable}>
-                  <div className={styles.patientTableHead} aria-hidden="true">
-                    <span>Patient</span>
-                    <span>Last visit</span>
-                    <span>Appointment</span>
-                    <span />
-                  </div>
-                  {visiblePatients.length ? (
-                    visiblePatients.map((patient) => (
-                      <article
-                        className={styles.patientRow}
-                        key={patient.id}
-                      >
-                        <div className={styles.patientIdentity}>
-                          <span aria-hidden="true" className={styles.patientInitials}>
-                            {patient.name
-                              .split(" ")
-                              .map((part) => part[0])
-                              .join("")
-                              .slice(0, 2)}
-                          </span>
-                          <span>
-                            <strong>{patient.name}</strong>
-                            <small>
-                              Fictional patient ID: {patient.id}
-                            </small>
-                          </span>
-                        </div>
-                        <span className={styles.patientVisit}>
-                          <small>Last visit</small>
-                          {patient.lastVisit}
-                        </span>
-                        <span className={styles.patientAppointment}>
-                          <small>Appointment status</small>
-                          <span
-                            className={`${styles.patientStatus} ${patient.appointmentStatus === "Completed" ? styles.completed : patient.appointmentStatus === "Scheduled" ? styles.upcoming : styles.noAppointment}`}
-                          >
-                            {patient.appointmentStatus}
-                          </span>
-                          <span className={styles.appointmentTime}>
-                            {patient.appointment}
-                          </span>
-                        </span>
-                        <Link
-                          aria-label={`View demo access details for ${patient.name}`}
-                          className={styles.viewPatient}
-                          href={`/doctor/patients/${patient.id}`}
-                        >
-                          View patient
-                          <DashboardIcon name="chevron" />
-                        </Link>
-                      </article>
-                    ))
-                  ) : (
-                    <div className={styles.emptyState} role="status">
-                      <span>
-                        No fictional patients match “{patientSearch}”.
-                      </span>
-                      <button
-                        onClick={() => setPatientSearch("")}
-                        type="button"
-                      >
-                        Clear search
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <p className={styles.sectionFootnote}>
-                  Search filters the fictional patient profiles shown here.
-                </p>
               </section>
             </div>
-
-            <aside aria-label="Sample workflow and recent activity" className={styles.sideColumn}>
-              <section
-                aria-labelledby="pending-heading"
-                className={`${sharedStyles.panel} ${styles.doctorPanel}`}
-              >
-                <PanelHeading
-                  eyebrow="Non-clinical demo items"
-                  id="pending-heading"
-                  title="Pending workflow"
-                />
-                <p className={styles.workflowNotice}>
-                  Sample workflow tasks only — not clinical alerts or
-                  recommendations.
-                </p>
+            <aside aria-label="Quick actions" className={styles.sideColumn}>
+              <section className={`${sharedStyles.panel} ${styles.doctorPanel}`}>
+                <div className={sharedStyles.cardHeading}><div><p className={sharedStyles.cardEyebrow}>Actions</p><h2>Quick links</h2></div></div>
                 <ul className={styles.workflowList}>
-                  {pendingWorkflows.map((workflow) => (
-                    <li className={styles.workflowItem} key={workflow.id}>
-                      <span className={styles.workflowIcon}>
-                        <DashboardIcon name={workflow.icon} />
-                      </span>
-                      <span className={styles.workflowText}>
-                        <strong>{workflow.title}</strong>
-                        <small>{workflow.detail}</small>
-                        <span>Sample task</span>
-                      </span>
-                      <Link
-                        aria-label={`Open ${workflow.title} demo workflow`}
-                        className={styles.workflowAction}
-                        href={workflow.href}
-                      >
-                        <DashboardIcon name="chevron" />
-                      </Link>
-                    </li>
-                  ))}
+                  <li className={styles.workflowItem}><span className={styles.workflowIcon}><DashboardIcon name="profile" /></span><span className={styles.workflowText}><strong>Patient access</strong><small>Lookup ABHA & request consent</small></span><Link aria-label="Open patients" className={styles.workflowAction} href="/doctor/patients"><DashboardIcon name="chevron" /></Link></li>
+                  <li className={styles.workflowItem}><span className={styles.workflowIcon}><DashboardIcon name="records" /></span><span className={styles.workflowText}><strong>Health records</strong><small>View consented records</small></span><Link aria-label="Open records" className={styles.workflowAction} href="/doctor/records"><DashboardIcon name="chevron" /></Link></li>
+                  <li className={styles.workflowItem}><span className={styles.workflowIcon}><DashboardIcon name="prescriptions" /></span><span className={styles.workflowText}><strong>Prescriptions</strong><small>Create and sign prescriptions</small></span><Link aria-label="Open prescriptions" className={styles.workflowAction} href="/doctor/prescriptions"><DashboardIcon name="chevron" /></Link></li>
                 </ul>
-              </section>
-
-              <section
-                aria-labelledby="activity-heading"
-                className={`${sharedStyles.panel} ${styles.doctorPanel}`}
-              >
-                <PanelHeading
-                  action={
-                    <span className={styles.sampleLabel}>Sample timeline</span>
-                  }
-                  eyebrow="Workspace activity"
-                  id="activity-heading"
-                  title="Recent activity"
-                />
-                <ol className={styles.activityList}>
-                  {activity.map((item, index) => (
-                    <li className={styles.activityItem} key={item.id}>
-                      <span className={styles.activityIcon}>
-                        <DashboardIcon name={item.icon} />
-                      </span>
-                      <span className={styles.activityCopy}>
-                        <strong>{item.title}</strong>
-                        <small>{item.detail}</small>
-                        <time>{item.time}</time>
-                      </span>
-                      <span aria-hidden="true" className={styles.activityRail}>
-                        {index < activity.length - 1 ? <span /> : null}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
               </section>
             </aside>
           </div>
-
-          <footer className={styles.dashboardFooter}>
-            <span>
-              <DashboardIcon name="shield" />
-              Fictional sample workspace — no clinical operations are
-              performed.
-            </span>
-            <Link href="/doctor/settings">Doctor workspace settings</Link>
-          </footer>
         </main>
       </div>
     </div>
