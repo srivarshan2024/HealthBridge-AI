@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import require_roles
@@ -8,6 +8,8 @@ from app.db.session import get_db
 from app.domain.policy import Actor, Role
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.schemas import (
+    AdminCreateDoctorRequest,
+    AdminCreatePharmacistRequest,
     AdminMetricsResponse,
     AdminUserItem,
     AdminUserListResponse,
@@ -15,7 +17,11 @@ from app.modules.admin.schemas import (
     BreachReportResponse,
     EmergencyOverrideItem,
     EmergencyOverrideListResponse,
+    HospitalListResponse,
     OverrideReviewRequest,
+    PharmacyCreateRequest,
+    PharmacyListItem,
+    PharmacyListResponse,
     UserStatusUpdateRequest,
     VerificationQueueResponse,
 )
@@ -66,6 +72,72 @@ async def update_user_status(
     service: AdminService = Depends(_get_admin_service),
 ) -> AdminUserItem:
     return await service.update_user_status(actor, user_id, payload)
+
+
+@router.get(
+    "/hospitals",
+    response_model=HospitalListResponse,
+    summary="List hospitals (for admin doctor provisioning)",
+)
+async def list_hospitals(
+    actor: Actor = Depends(require_roles(Role.ADMIN)),
+    service: AdminService = Depends(_get_admin_service),
+) -> HospitalListResponse:
+    return await service.list_hospitals(actor)
+
+
+@router.get(
+    "/pharmacies",
+    response_model=PharmacyListResponse,
+    summary="List pharmacies (for admin pharmacist provisioning)",
+)
+async def list_pharmacies(
+    actor: Actor = Depends(require_roles(Role.ADMIN)),
+    service: AdminService = Depends(_get_admin_service),
+) -> PharmacyListResponse:
+    return await service.list_pharmacies(actor)
+
+
+@router.post(
+    "/pharmacies",
+    response_model=PharmacyListItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a pharmacy",
+)
+async def create_pharmacy(
+    payload: PharmacyCreateRequest,
+    actor: Actor = Depends(require_roles(Role.ADMIN)),
+    service: AdminService = Depends(_get_admin_service),
+) -> PharmacyListItem:
+    return await service.create_pharmacy(actor, payload)
+
+
+@router.post(
+    "/users/doctors",
+    response_model=AdminUserItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a doctor user and profile (set password for login; TOTP may be required by policy)",
+)
+async def create_doctor_user(
+    payload: AdminCreateDoctorRequest,
+    actor: Actor = Depends(require_roles(Role.ADMIN)),
+    service: AdminService = Depends(_get_admin_service),
+) -> AdminUserItem:
+    return await service.create_doctor(actor, payload)
+
+
+@router.post(
+    "/users/pharmacists",
+    response_model=AdminUserItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a pharmacist user linked to a pharmacy",
+)
+async def create_pharmacist_user(
+    payload: AdminCreatePharmacistRequest,
+    actor: Actor = Depends(require_roles(Role.ADMIN)),
+    service: AdminService = Depends(_get_admin_service),
+) -> AdminUserItem:
+    return await service.create_pharmacist(actor, payload)
 
 
 @router.get(

@@ -11,6 +11,7 @@ import {
 } from "@/components/patient/patient-access-pages";
 import { PatientAppointmentsPage } from "@/components/patient/patient-appointments-page";
 import { PatientPrescriptionsPage } from "@/components/patient/patient-prescriptions-page";
+import { PatientProfilePage } from "@/components/patient/patient-profile-page";
 import { PatientRecordsPage } from "@/components/patient/patient-records-page";
 import { PatientWellnessPage } from "@/components/patient/patient-wellness-page";
 
@@ -108,6 +109,8 @@ export default async function PatientSectionPage({
       return <PatientConsentsPage />;
     case "access-history":
       return <PatientAccessHistoryPage />;
+    case "profile":
+      return <PatientProfilePage />;
     default:
       break;
   }

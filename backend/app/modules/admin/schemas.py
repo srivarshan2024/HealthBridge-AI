@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 
 
 class VerificationQueueItem(BaseModel):
@@ -70,3 +70,52 @@ class BreachReportRequest(BaseModel):
 class BreachReportResponse(BaseModel):
     notified_users: int
     audit_recorded: bool
+
+
+class HospitalListItem(BaseModel):
+    id: uuid.UUID
+    name: str
+    code: str
+    city: str
+    is_active: bool
+
+
+class HospitalListResponse(BaseModel):
+    items: list[HospitalListItem]
+
+
+class PharmacyListItem(BaseModel):
+    id: uuid.UUID
+    name: str
+    license_number: str
+    city: str
+    is_active: bool
+
+
+class PharmacyListResponse(BaseModel):
+    items: list[PharmacyListItem]
+
+
+class PharmacyCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    license_number: str = Field(min_length=3, max_length=64)
+    city: str = Field(min_length=2, max_length=120)
+
+
+class AdminCreateDoctorRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+    registry_id: str = Field(min_length=2, max_length=64)
+    hospital_id: uuid.UUID
+    specialty: str = Field(min_length=2, max_length=120)
+    verified: bool = False
+
+
+class AdminCreatePharmacistRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+    pharmacy_id: uuid.UUID
+
+

@@ -70,18 +70,21 @@ async def login(
         )
 
     if user.role == "doctor":
-        if not payload.totp:
-            raise AppError(
-                code="MFA_REQUIRED",
-                message="6-digit TOTP authenticator code is required for doctors",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
-        if not user.totp_secret or not verify_totp(user.totp_secret, payload.totp):
-            raise AppError(
-                code="INVALID_TOTP",
-                message="Invalid TOTP code",
-                status_code=status.HTTP_401_UNAUTHORIZED,
-            )
+        if user.totp_secret:
+            if not payload.totp:
+                raise AppError(
+                    code="MFA_REQUIRED",
+                    message="6-digit TOTP authenticator code is required for doctors",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            if not verify_totp(user.totp_secret, payload.totp):
+                raise AppError(
+                    code="INVALID_TOTP",
+                    message="Invalid TOTP code",
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                )
+        # Demo/path-B: allow password-only login for doctors without TOTP enrolled yet.
+        # Admin-created doctors can sign in with email+password until TOTP is configured.
 
     priv_key, _ = get_local_rsa_pair()
     now = datetime.now(UTC)

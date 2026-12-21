@@ -77,7 +77,7 @@ export default async function DoctorSectionPage({
   if (!page) notFound();
 
   if (section === "patients") {
-    return <DoctorPatientsPage initialPatientId={undefined} />;
+    return <DoctorPatientsPage />;
   }
   if (section === "records") {
     return <DoctorRecordsPage />;

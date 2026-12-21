@@ -1,61 +1,41 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import {
-  PRESCRIPTION_CONSENT_SCOPE,
-  useHealthBridgeDemo,
-} from "../patient/patient-demo-context";
-import { doctorSamplePatients, DEMO_DOCTOR_ID, DEMO_DOCTOR_NAME, DEMO_PATIENT_ID } from "./doctor-demo-data";
-import { doctorAccessLabel, getDoctorPatientAccess } from "./doctor-access-utils";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiListConsents, apiRequestConsent } from "@/lib/api";
 import { DoctorSectionLayout } from "./doctor-section-layout";
 import styles from "./doctor-features.module.css";
 
-export function DoctorPatientsPage({
-  initialPatientId,
-}: {
-  initialPatientId?: string;
-}) {
-  const { state, isReady, requestPatientAccess } = useHealthBridgeDemo();
-  const [patientId, setPatientId] = useState(
-    initialPatientId === undefined
-      ? DEMO_PATIENT_ID
-      : doctorSamplePatients.some((patient) => patient.id === initialPatientId)
-        ? initialPatientId
-        : "",
-  );
-  const selectedPatient =
-    doctorSamplePatients.find((patient) => patient.id === patientId);
-  const linkedToPatientPortal = selectedPatient?.patientPortalLinked ?? false;
-  const access = getDoctorPatientAccess(
-    state.consents,
-    state.accessRequests,
-    selectedPatient?.id ?? "",
-    DEMO_DOCTOR_ID,
-  );
-  const canRequestAccess =
-    Boolean(selectedPatient) &&
-    linkedToPatientPortal &&
-    isReady &&
-    access.status !== "active" &&
-    access.status !== "pending";
+export function DoctorPatientsPage() {
+  const qc = useQueryClient();
+  const [patientId, setPatientId] = useState("");
+  const [scope, setScope] = useState("records:read");
+  const [purpose, setPurpose] = useState("Clinical review");
+  const [durationHours, setDurationHours] = useState(24);
+  const [lookupAbha, setLookupAbha] = useState("");
+  const [lookupResult, setLookupResult] = useState<string | null>(null);
 
-  function handleRequestAccess() {
-    if (!selectedPatient) return;
-    requestPatientAccess({
-      patientId: selectedPatient.id,
-      patientName: selectedPatient.name,
-      doctorId: DEMO_DOCTOR_ID,
-      doctor: DEMO_DOCTOR_NAME,
-      specialty: "Primary care · Sample provider",
-      scope: [
-        "Visit summaries",
-        "Sample report previews",
-        "Clinical notes",
-        PRESCRIPTION_CONSENT_SCOPE,
-      ],
-      reason: "Sample request to review shared care context.",
-    });
+  const consentsQ = useQuery({ queryKey: ["doctor", "consents"], queryFn: apiListConsents });
+
+  const requestMut = useMutation({
+    mutationFn: () => apiRequestConsent({ patient_id: patientId.trim(), scope: scope.trim(), purpose: purpose.trim(), duration_hours: durationHours }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["doctor", "consents"] });
+    },
+  });
+
+  const myConsents = useMemo(() => consentsQ.data?.items ?? [], [consentsQ.data]);
+
+  async function handleLookup() {
+    setLookupResult(null);
+    try {
+      const { apiLookupPatientByAbha } = await import("@/lib/api");
+      const r = await apiLookupPatientByAbha(lookupAbha.trim());
+      setLookupResult(`Patient: ${r.name_initials} (${r.abha_masked}), id: ${r.patient_id}`);
+      setPatientId(r.patient_id);
+    } catch (e) {
+      setLookupResult(e instanceof Error ? e.message : "Lookup failed");
+    }
   }
 
   return (
@@ -64,192 +44,68 @@ export function DoctorPatientsPage({
         <div className={styles.pageIntro}>
           <div>
             <p className={styles.eyebrow}>Patient access workspace</p>
-            <h2>Review sample patient access</h2>
-            <p>
-              Protected sample records stay hidden until the selected patient
-              has active demo consent for this doctor.
-            </p>
+            <h2>Consent requests (live)</h2>
+            <p>Look up a patient by ABHA (server-side) or enter a patient UUID, then request consent.</p>
           </div>
-          <span className={styles.demoBadge}>DEMO AUTHORIZATION ONLY</span>
         </div>
 
-        <div className={styles.notice} role="note">
-          This local workflow does not authenticate users or authorize access
-          to real records. The Patient portal can review demo requests in the
-          same browser.
-        </div>
-
-        <section aria-labelledby="selected-patient-heading" className={styles.panel}>
+        <section className={styles.panel}>
+          <h3 style={{ marginTop: 0 }}>Find patient by ABHA</h3>
           <div className={styles.fieldGrid}>
-            <label className={styles.field} htmlFor="doctor-demo-patient">
-              Select a fictional patient
-              <select
-                id="doctor-demo-patient"
-                required
-                onChange={(event) => setPatientId(event.target.value)}
-                value={patientId}
-              >
-                <option value="">Select a fictional patient</option>
-                {doctorSamplePatients.map((patient) => (
-                  <option key={patient.id} value={patient.id}>
-                    {patient.name} · {patient.id}
-                  </option>
-                ))}
-              </select>
-              <span className={styles.fieldHint}>
-                The list contains invented dashboard examples only.
-              </span>
+            <label className={styles.field} htmlFor="abha-lookup">
+              ABHA number
+              <input id="abha-lookup" value={lookupAbha} onChange={(e) => setLookupAbha(e.target.value)} placeholder="14–20 chars" />
             </label>
-            <div>
-              <p className={styles.eyebrow}>Selected profile</p>
-              <h3 id="selected-patient-heading">
-                {selectedPatient?.name ?? "No patient selected"}
-              </h3>
-              <p className={styles.panelDescription}>
-                {selectedPatient
-                  ? `Fictional patient ID: ${selectedPatient.id} · Last visit: ${selectedPatient.lastVisit}`
-                  : "Select a patient from the fictional directory."}
-              </p>
-            </div>
+          </div>
+          <div className={styles.buttonRow}>
+            <button type="button" className={styles.primaryButton} onClick={() => void handleLookup()}>
+              Lookup
+            </button>
+          </div>
+          {lookupResult ? <p className={styles.panelDescription}>{lookupResult}</p> : null}
+        </section>
+
+        <section className={styles.panel}>
+          <h3 style={{ marginTop: 0 }}>Request consent</h3>
+          <div className={styles.fieldGrid}>
+            <label className={styles.field} htmlFor="pid">
+              Patient UUID
+              <input id="pid" value={patientId} onChange={(e) => setPatientId(e.target.value)} placeholder="UUID" required />
+            </label>
+            <label className={styles.field} htmlFor="scope">
+              Scope
+              <input id="scope" value={scope} onChange={(e) => setScope(e.target.value)} required />
+            </label>
+            <label className={styles.field} htmlFor="purpose">
+              Purpose
+              <input id="purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} required />
+            </label>
+            <label className={styles.field} htmlFor="dur">
+              Duration (hours, 1–168)
+              <input id="dur" type="number" min={1} max={168} value={durationHours} onChange={(e) => setDurationHours(Number(e.target.value))} required />
+            </label>
+          </div>
+          {requestMut.isError ? <p className={styles.fieldError}>{requestMut.error instanceof Error ? requestMut.error.message : "Request failed"}</p> : null}
+          <div className={styles.buttonRow}>
+            <button type="button" className={styles.primaryButton} disabled={requestMut.isPending || !patientId.trim()} onClick={() => requestMut.mutate()}>
+              {requestMut.isPending ? "Sending…" : "Send consent request"}
+            </button>
           </div>
         </section>
 
-        {!selectedPatient ? (
-          <div className={styles.panel} role="status">
-            Choose a listed patient to review that sample&apos;s access status.
-          </div>
-        ) : linkedToPatientPortal ? (
-          <section aria-labelledby="consent-status-heading" className={styles.panel}>
-            <div className={styles.statusHeader}>
-              <div>
-                <p className={styles.eyebrow}>Consent status and validity</p>
-                <h3 id="consent-status-heading">Patient decision</h3>
-              </div>
-              <span
-                className={`${styles.statusBadge} ${
-                  access.status === "active"
-                    ? styles.activeStatus
-                    : access.status === "pending"
-                      ? styles.pendingStatus
-                      : access.status === "expired"
-                        ? styles.expiredStatus
-                        : access.status === "revoked"
-                          ? styles.revokedStatus
-                          : styles.noneStatus
-                }`}
-                role="status"
-              >
-                {!isReady ? "Loading demo state" : doctorAccessLabel(access)}
-              </span>
-            </div>
-            {!isReady ? (
-              <p className={styles.panelDescription}>
-                Checking saved demo consent before showing any protected
-                sample records.
-              </p>
-            ) : access.status === "active" ? (
-              <dl className={styles.detailsList}>
-                <div>
-                  <dt>Demo scope</dt>
-                  <dd>{access.consent.scope.join(", ")}</dd>
-                </div>
-                <div>
-                  <dt>Granted by patient</dt>
-                  <dd>{access.consent.patientName}</dd>
-                </div>
-                <div>
-                  <dt>Valid until</dt>
-                  <dd>
-                    {new Date(access.consent.expiresAt).toLocaleDateString(
-                      "en-US",
-                      { month: "short", day: "numeric", year: "numeric" },
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Record access</dt>
-                  <dd>Demo only · not enforced by a service</dd>
-                </div>
-              </dl>
-            ) : access.status === "pending" ? (
-              <div className={styles.statusDetails}>
-                <strong>Waiting for a Patient demo decision.</strong>
-                <span>Requested scope: {access.request.scope.join(", ")}</span>
-                <Link
-                  className={styles.textButton}
-                  href="/patient/access-requests"
-                >
-                  Open Patient demo requests
-                </Link>
-              </div>
-            ) : (
-              <div className={styles.statusDetails}>
-                <strong>
-                  {access.status === "expired"
-                    ? "This demo grant has expired."
-                    : access.status === "revoked"
-                      ? "The Patient revoked this demo grant."
-                      : access.status === "declined"
-                        ? "The Patient declined the previous demo request."
-                        : "No request has been submitted for this sample patient."}
-                </strong>
-                {access.consent ? (
-                  <span>
-                    Previous demo grant expiry:{" "}
-                    {new Date(access.consent.expiresAt).toLocaleDateString(
-                      "en-US",
-                      { month: "short", day: "numeric", year: "numeric" },
-                    )}
-                  </span>
-                ) : null}
-                {access.request ? (
-                  <span>Previous request: {access.request.status} · Demo</span>
-                ) : null}
-              </div>
-            )}
-            {canRequestAccess ? (
-              <div className={styles.buttonRow}>
-                <button
-                  className={styles.primaryButton}
-                  onClick={handleRequestAccess}
-                  type="button"
-                >
-                  Request demo record access
-                </button>
-                <Link
-                  className={styles.secondaryButton}
-                  href="/doctor/records"
-                >
-                  Open protected records
-                </Link>
-              </div>
-            ) : access.status === "active" ? (
-              <div className={styles.buttonRow}>
-                <Link
-                  className={styles.primaryButton}
-                  href="/doctor/records"
-                >
-                  View records and clinical notes
-                </Link>
-              </div>
-            ) : null}
-          </section>
-        ) : (
-          <div className={styles.panel} role="status">
-            <h3>No linked Patient demo record set</h3>
-            <p className={styles.panelDescription}>
-              This directory row is fictional but has no corresponding
-              Patient-portal records in the demo. No protected details are
-              available for it.
-            </p>
-            <Link
-              className={styles.textButton}
-              href={`/doctor/patients/${DEMO_PATIENT_ID}`}
-            >
-              Open the linked Alex Morgan demo profile
-            </Link>
-          </div>
-        )}
+        <section className={styles.panel}>
+          <h3 style={{ marginTop: 0 }}>My consent requests (from API)</h3>
+          {consentsQ.isLoading ? <p>Loading…</p> : null}
+          {consentsQ.isError ? <p className={styles.fieldError}>{consentsQ.error instanceof Error ? consentsQ.error.message : "Failed to load"}</p> : null}
+          {!consentsQ.isLoading && myConsents.length === 0 ? <p className={styles.panelDescription}>No consents found.</p> : null}
+          <ul className={styles.noteList}>
+            {myConsents.slice(0, 20).map((c) => (
+              <li className={styles.statusCard} key={c.id}>
+                <strong>{c.status}</strong> — patient {c.patient_id.slice(0, 8)}… scope: {c.scope} (valid to {new Date(c.valid_to).toLocaleString()})
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </DoctorSectionLayout>
   );

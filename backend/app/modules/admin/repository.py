@@ -8,7 +8,9 @@ from app.db.models import (
     DispenseLedger,
     Doctor,
     EmergencyOverride,
+    Hospital,
     Notification,
+    Pharmacy,
     Prescription,
     User,
 )
@@ -30,7 +32,7 @@ class AdminRepository:
         rows = (await self._db.execute(stmt)).all()
         return [(r[0], r[1]) for r in rows]
 
-    async def list_users(self, limit: int = 100) -> list[User]:
+    async def list_users(self, limit: int = 200) -> list[User]:
         rows = (
             await self._db.scalars(select(User).order_by(User.created_at.desc()).limit(limit))
         ).all()
@@ -38,6 +40,36 @@ class AdminRepository:
 
     async def get_user(self, user_id: uuid.UUID) -> User | None:
         return await self._db.scalar(select(User).where(User.id == user_id))
+
+    async def get_user_by_email(self, email: str) -> User | None:
+        return await self._db.scalar(
+            select(User).where(func.lower(User.email) == email.strip().lower())
+        )
+
+    async def get_doctor_by_registry(self, registry_id: str) -> Doctor | None:
+        return await self._db.scalar(select(Doctor).where(Doctor.registry_id == registry_id.strip()))
+
+    async def list_hospitals(self) -> list[Hospital]:
+        rows = (await self._db.scalars(select(Hospital).order_by(Hospital.name.asc()))).all()
+        return list(rows)
+
+    async def get_hospital(self, hospital_id: uuid.UUID) -> Hospital | None:
+        return await self._db.scalar(select(Hospital).where(Hospital.id == hospital_id))
+
+    async def list_pharmacies(self) -> list[Pharmacy]:
+        rows = (await self._db.scalars(select(Pharmacy).order_by(Pharmacy.name.asc()))).all()
+        return list(rows)
+
+    async def get_pharmacy(self, pharmacy_id: uuid.UUID) -> Pharmacy | None:
+        return await self._db.scalar(select(Pharmacy).where(Pharmacy.id == pharmacy_id))
+
+    async def get_pharmacy_by_license(self, license_number: str) -> Pharmacy | None:
+        return await self._db.scalar(
+            select(Pharmacy).where(Pharmacy.license_number == license_number.strip())
+        )
+
+    async def add(self, obj: object) -> None:
+        self._db.add(obj)  # type: ignore[arg-type]
 
     async def list_emergency_overrides(self) -> list[EmergencyOverride]:
         rows = (
